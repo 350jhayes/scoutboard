@@ -14,6 +14,9 @@ const PUBLIC_PATHS = [SIGN_IN_PATH] as const;
 /** Path prefix → permission required to open it. First match wins. */
 const ROUTE_PERMISSIONS: ReadonlyArray<readonly [prefix: string, permission: Permission]> = [
   ["/admin", PERMISSIONS.USERS_MANAGE],
+  ["/players", PERMISSIONS.PLAYERS_READ],
+  ["/reports/new", PERMISSIONS.REPORTS_CREATE],
+  ["/reports", PERMISSIONS.REPORTS_READ_APPROVED],
 ];
 
 export type AccessDecision =

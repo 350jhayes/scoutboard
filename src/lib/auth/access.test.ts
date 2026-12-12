@@ -48,6 +48,14 @@ describe("decideAccess", () => {
     });
   });
 
+  it("keeps report writing to roles that can create reports", () => {
+    expect(decideAccess("/reports/new", ROLES.COACH)).toMatchObject({ to: "/forbidden" });
+    expect(decideAccess("/reports/new", ROLES.SCOUT)).toEqual({ type: "allow" });
+    // Every role can read (approved) reports.
+    expect(decideAccess("/reports", ROLES.COACH)).toEqual({ type: "allow" });
+    expect(decideAccess("/reports/abc", ROLES.COACH)).toEqual({ type: "allow" });
+  });
+
   it("routes / to the dashboard or sign-in", () => {
     expect(decideAccess("/", ROLES.GM)).toMatchObject({ to: "/dashboard" });
     expect(decideAccess("/", null)).toMatchObject({ to: "/sign-in" });

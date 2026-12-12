@@ -2,6 +2,7 @@ import { Types, isValidObjectId, type PipelineStage } from "mongoose";
 import { connectDB } from "@/lib/db/connect";
 import { KEY_MEASUREMENTS, type ClassYear, type MeasurementKey } from "@/lib/players/config";
 import type { PlayerSchool } from "@/lib/players/queries";
+import { searchTermRegexes } from "@/lib/players/search";
 import { skillsFor } from "@/lib/reports/config";
 import { REPORT_PAGE_SIZE, type ReportFilters } from "@/lib/reports/filters";
 import type { SkillGrade } from "@/lib/reports/grades";
@@ -268,10 +269,14 @@ export async function listReports(
   };
 }
 
-/** Pending reports waiting on this viewer (both sports), for the dashboard and nav. */
-export async function countReviewQueue(viewer: Viewer): Promise<number> {
+/** Pending reports waiting on this viewer, for the dashboard and the queue tab. */
+export async function countReviewQueue(viewer: Viewer, sport?: Sport): Promise<number> {
   await connectDB();
-  return Report.countDocuments({ status: REPORT_STATUSES.PENDING, author: { $ne: viewer.id } });
+  return Report.countDocuments({
+    status: REPORT_STATUSES.PENDING,
+    author: { $ne: viewer.id },
+    ...(sport ? { sport } : {}),
+  });
 }
 
 /** The viewer's own drafts and rejected reports (both sports), for the dashboard. */
@@ -326,6 +331,48 @@ export async function listPlayerReports(
   }));
 }
 
+export type ReportSearchResult = Pick<
+  ReportListItem,
+  "id" | "playerName" | "position" | "sport" | "status" | "overall" | "authorName"
+>;
+
+/**
+ * Reports on players matching the query (name or school, same prefix rules as player
+ * search), for the command palette. Matches players through their indexed search tokens,
+ * then the viewer's visible reports on them.
+ */
+export async function searchReports(
+  viewer: Viewer,
+  query: string,
+  limit = 6,
+): Promise<ReportSearchResult[]> {
+  const terms = searchTermRegexes(query);
+  if (!terms.length) return [];
+  await connectDB();
+  const players = await Player.find({ searchTokens: { $all: terms } })
+    .select("_id")
+    .limit(25)
+    .lean();
+  if (!players.length) return [];
+  const rows = await Report.find({
+    $and: [{ player: { $in: players.map((p) => p._id) } }, visibilityFilter(viewer)],
+  })
+    .select("playerName position sport status overall author")
+    .sort({ updatedAt: -1, _id: 1 })
+    .limit(limit)
+    .lean();
+  const names = await userNames(rows.map((r) => r.author));
+  return rows.map((r) => ({
+    id: String(r._id),
+    playerName: r.playerName,
+    position: r.position,
+    sport: r.sport,
+    status: r.status,
+    overall: r.overall ?? null,
+    authorName: names.get(String(r.author)) ?? "Former user",
+  }));
+}
+
 /** One report, or null if it doesn't exist *or* the viewer can't see it (no leaking ids). */
 export async function getReport(viewer: Viewer, id: string): Promise<ReportDetail | null> {
   if (!isValidObjectId(id)) return null;
@@ -368,6 +415,13 @@ export async function getReport(viewer: Viewer, id: string): Promise<ReportDetai
     createdAt: iso(r.createdAt)!,
     updatedAt: iso(r.updatedAt)!,
   };
+}
+
+/** The compact player card used by report pages (header, form, comparison). */
+export async function getReportPlayer(id: string): Promise<ReportPlayerSummary | null> {
+  if (!isValidObjectId(id)) return null;
+  await connectDB();
+  return (await playerSummaries([id])).get(id) ?? null;
 }
 
 /** A report's revision timeline, oldest first, with what changed at each step. */
