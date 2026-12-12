@@ -22,8 +22,8 @@ export function UserMenu({ user }: { user: SessionUser }) {
         popoverTarget="user-menu"
         className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-raised"
       >
-        {/* Visible on md+, still read by screen readers on smaller screens. */}
-        <span className="sr-only text-right leading-tight md:not-sr-only md:block">
+        {/* Visible on lg+, still read by screen readers on smaller screens. */}
+        <span className="sr-only text-right leading-tight whitespace-nowrap lg:not-sr-only lg:block">
           <span className="block text-sm text-fg">{user.name}</span>
           <span className="block text-[11px] text-fg-subtle">{ROLE_LABELS[user.role]}</span>
         </span>
