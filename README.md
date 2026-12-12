@@ -26,9 +26,15 @@ page. You can also sign in with `demo-<role>@scoutboard.dev` / `scoutboard-demo`
   testing and season stats; indexed search, filters, sorting and pagination kept in the URL
 - **Broadcast-style player profiles** with team colors, key measurements, a consensus grade
   and season trend charts
+- **Scouting reports** graded 1–10 on position-specific skills, with strengths, weaknesses,
+  a summary and a side-by-side player comparison. A live overall grade and a "ready to submit"
+  checklist while writing.
+- **Approval workflow**: draft → pending → approved / rejected (with a required reason) →
+  revise and resubmit. Only GMs and admins approve, never their own reports. Every change is
+  kept as a revision, every review is in an append-only audit log, and approvals update the
+  player's consensus grade, all in one database transaction.
 - **Demo mode** with one-click logins per role
-- _Coming next:_ scouting reports with an approval workflow, drag-and-drop big boards,
-  watchlists
+- _Coming next:_ drag-and-drop big boards and watchlists
 
 ## Tech stack
 
@@ -51,6 +57,8 @@ flowchart LR
   P -->|denied| R[Redirect: /sign-in or /forbidden]
   B -->|fetch /api/*| W[withApi wrapper<br/>auth → permission → rate limit → Zod → try/catch]
   W --> H[Route handler]
+  H --> S[Report service<br/>workflow rules + one transaction:<br/>report · revision · audit · consensus]
+  S --> DB
   RSC --> DB[(MongoDB)]
   H --> DB
   W --> RL[(Rate-limit counters<br/>MongoDB TTL)]
@@ -65,7 +73,7 @@ Requires Node 22+ and pnpm.
 ```bash
 pnpm install
 cp .env.example .env.local        # then set AUTH_SECRET: openssl rand -base64 32
-pnpm db:local                     # terminal 1: local MongoDB, seeded with demo users
+pnpm db:local                     # terminal 1: local MongoDB (replica set), seeded with demo data
 pnpm dev                          # terminal 2: http://localhost:3000
 ```
 
@@ -82,14 +90,21 @@ pnpm test:e2e       # Playwright: builds the app, starts a seeded DB, runs brows
 - **Unit tests** cover business rules: the permission matrix, grade scale, env validation,
   password hashing, URL filter parsing, formatting and the synthetic data generator (realistic
   ranges, deterministic output).
-- **Integration tests** run the real API wrapper against an in-memory MongoDB with real
-  encrypted session cookies. They prove, for example, that a scout gets `403` when trying to
-  approve a report, and that a demoted user loses access immediately.
+- **Unit tests** also cover the report workflow state machine (every role × action ×
+  state), weighted and consensus grade math, visibility rules and revision diffs.
+- **Integration tests** run the real API routes against an in-memory MongoDB replica set
+  with real encrypted session cookies. They prove that a scout gets `403` when trying to
+  approve a report, that a GM can't approve their own, that drafts are invisible to everyone
+  but the author, that stale edits get `409`, that every approval and rejection is audited,
+  and that if the audit write fails the whole approval rolls back. Another test imports every
+  API route and fails if any handler skips the `withApi` wrapper.
 - **Query tests** check filters, prefix search, sorting (missing values last), gap-free
   pagination, and use MongoDB `explain()` to prove searches hit an index.
 - **Proxy tests** prove `/admin` and every app page are protected.
 - **E2E tests** drive the real production build in Chromium: demo logins, role restrictions,
-  the command palette, and automated WCAG checks (axe) at desktop and tablet widths.
+  the command palette, the full report flow (scout writes and submits → GM approves → shown as
+  approved; reject → revise → resubmit), and automated WCAG checks (axe) at desktop and
+  tablet widths.
 
 CI runs all of this on every pull request.
 
@@ -103,6 +118,6 @@ CI runs all of this on every pull request.
 
 1. ✅ Foundation: auth, roles, API wrapper, design system, CI
 2. ✅ Players: database, search and filters, profile pages
-3. Scouting reports: graded reports with an approval workflow and audit log
+3. ✅ Scouting reports: graded reports with an approval workflow and audit log
 4. Big boards and watchlists
 5. Polish and launch: nightly demo reset, Sentry, Lighthouse, screenshots
