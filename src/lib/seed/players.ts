@@ -43,6 +43,7 @@ export type SeedPlayer = {
   draftYear: number;
   projectedRound: number | null;
   grade: number;
+  baselineGrade: number;
   measurements: Partial<Record<MeasurementKey, number>>;
   seasons: { year: number; team: string; stats: Record<string, number> }[];
   searchTokens: string[];
@@ -430,6 +431,7 @@ export function generatePlayers(seed: number = PLAYER_SEED): SeedPlayer[] {
           draftYear: DRAFT_YEAR,
           projectedRound: projectRound(sport, grade),
           grade,
+          baselineGrade: grade,
           measurements: Object.fromEntries(
             Object.entries(measurements).filter(([, v]) => v !== undefined),
           ) as Partial<Record<MeasurementKey, number>>,
