@@ -61,3 +61,11 @@ export const IconPlayers = (p: IconProps) => (
     <path d="M7.5 18c.7-2.2 2.4-3.3 4.5-3.3s3.8 1.1 4.5 3.3" />
   </Svg>
 );
+
+export const IconReports = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5" />
+    <path d="M9 13h6M9 17h4" />
+  </Svg>
+);

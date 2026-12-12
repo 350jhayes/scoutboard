@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 export type InputProps = InputHTMLAttributes<HTMLInputElement> & {
@@ -10,6 +10,24 @@ export function Input({ className, ...props }: InputProps) {
     <input
       className={cn(
         "h-9 w-full rounded-md border border-line bg-canvas px-3 text-sm text-fg placeholder:text-fg-subtle",
+        "transition-colors hover:border-line-strong focus-visible:border-accent",
+        "aria-invalid:border-danger",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  ref?: React.Ref<HTMLTextAreaElement>;
+};
+
+export function Textarea({ className, ...props }: TextareaProps) {
+  return (
+    <textarea
+      className={cn(
+        "min-h-24 w-full rounded-md border border-line bg-canvas px-3 py-2 text-sm text-fg placeholder:text-fg-subtle",
         "transition-colors hover:border-line-strong focus-visible:border-accent",
         "aria-invalid:border-danger",
         className,
