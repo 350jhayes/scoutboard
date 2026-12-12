@@ -1,0 +1,74 @@
+# ScoutBoard: rules for working in this repo
+
+Scouting and draft platform for NFL/NBA front offices. Portfolio project: quality, tests and
+docs matter as much as features. **Cut scope before cutting quality.**
+
+## Stack (pinned; check current stable versions before adding or upgrading anything)
+
+Next.js 16 (App Router, Turbopack) · React 19 · TypeScript 6.0 strict (not 7.x: typescript-eslint
+and eslint-config-next require <6.1) · MongoDB + Mongoose 9 · Auth.js v5 (`next-auth@5` beta,
+Credentials + JWT sessions, no DB adapter) · Tailwind CSS v4 (tokens in `src/app/globals.css`) ·
+TanStack Query 5 · Zod 4 + React Hook Form · Recharts (D3 only if Recharts can't) · dnd-kit ·
+cmdk · Vitest 5 + mongodb-memory-server · Playwright + axe · Vercel · Sentry (Phase 5). pnpm.
+
+**Ask before adding any dependency not listed here.**
+
+## Commands
+
+```
+pnpm db:local      # throwaway seeded MongoDB on :27017 (no Atlas needed)
+pnpm dev           # app on :3000 (needs .env.local, see .env.example)
+pnpm seed          # seed demo users into MONGODB_URI
+pnpm check         # lint + typecheck + unit/integration tests
+pnpm test:e2e      # Playwright (starts its own DB on :27019 and app on :3100)
+pnpm format        # prettier
+```
+
+Run lint, typecheck and tests, and fix failures, before finishing any task.
+
+## Roles and permissions
+
+Roles: admin, gm, scout, analyst, coach. **Defined only in `src/lib/auth/roles.ts`** with the
+`ROLE_PERMISSIONS` map. Code checks permissions (`can(role, PERMISSIONS.X)`), never role names.
+Role string literals anywhere else are a lint error. Only gm/admin have `reports:review`.
+
+## Non-negotiables
+
+1. **Every API route uses `withApi`** (`src/lib/api/handler.ts`), which does: session auth (the
+   role is re-read from the DB), permission check, rate limiting (on by default for
+   POST/PUT/PATCH/DELETE), Zod validation of params/query/body, try/catch and the one error shape
+   `{ error: { code, message, details? } }`. Success is `{ data }`. Every route declares
+   `access`. The only exception is Auth.js's own `/api/auth/[...nextauth]`, where sign-in is
+   rate-limited inside `authorize()`.
+2. **`src/proxy.ts` protects `/admin` and all app pages.** (Next 16 renamed `middleware.ts` to
+   `proxy.ts`.) Access rules live in `src/lib/auth/access.ts`. Tested in `src/proxy.test.ts`.
+   Pages re-check with `requireUser()` / `requirePermission()`. The proxy is never the only gate.
+3. Loading and error state in forms and modals **always resets in `finally`**.
+4. No debug or test routes in `src/app/api`.
+5. Secrets only come from env, validated by Zod in `src/lib/env.ts` (startup via
+   `src/instrumentation.ts`). Keep `.env.example` in sync.
+6. Rate-limit auth and write routes (MongoDB-backed, `src/lib/api/rate-limit.ts`). Audit-log
+   every report approval and rejection (Phase 3).
+
+## Design rules: "War Room"
+
+- Dark slate base, one accent (electric green). **All colors are tokens in `globals.css`.** The
+  default Tailwind palette is disabled, and hex literals in components are a lint error.
+- **One 1–10 grade scale** (red → amber → green): use `<GradeChip>` and `src/lib/grades.ts`
+  (`gradeColorVar()` for charts) everywhere a grade appears.
+- Barlow Condensed for headings (`font-display`, uppercase), Inter for body, tabular numbers globally.
+- Dense: compact rows, sticky headers, sortable columns (`<DataTable>`), hover row actions.
+- Every list gets a loading skeleton and an empty state. Motion is 150ms with no bounce.
+- WCAG AA: visible focus rings (global `:focus-visible`), keyboard reachable, axe checks in E2E.
+  Responsive to tablet width (820px).
+
+## Conventions
+
+- Server `page.tsx` by default; add a `*Client.tsx` beside it only for interactivity.
+- UI primitives live in `src/components/ui/`, the shell in `src/components/layout/`.
+- Models live in `src/models/` and use `ROLE_VALUES` etc. from the shared modules for enums.
+- Synthetic data only: invented names and teams, no real players, logos or scraped stats.
+- Tests: unit tests for pure logic, integration tests for API/auth with a real in-memory Mongo
+  and real session cookies (`tests/helpers`), Playwright for user flows.
+- Conventional commits, small and focused. One branch + PR per phase/feature. Update
+  `CHANGELOG.md` each phase, and add an ADR in `docs/decisions/` for notable decisions.
