@@ -75,7 +75,7 @@ test.describe("roles", () => {
     await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
   });
 
-  test("an admin sees every demo account in the users table", async ({ page }) => {
+  test("an admin sees every demo account and seeded staff in the users table", async ({ page }) => {
     await demoLogin(page, "Admin");
     await page
       .getByRole("navigation", { name: "Primary" })
@@ -83,7 +83,8 @@ test.describe("roles", () => {
       .click();
 
     const table = page.getByRole("table", { name: "Users" });
-    await expect(table.getByRole("row")).toHaveCount(6); // header + 5 demo users
+    // Header + 5 demo users + 2 seeded staff scouts (report authors, not demo logins).
+    await expect(table.getByRole("row")).toHaveCount(8);
     await table.getByRole("button", { name: "Name" }).click();
     await expect(table.getByRole("columnheader", { name: "Name" })).toHaveAttribute(
       "aria-sort",
