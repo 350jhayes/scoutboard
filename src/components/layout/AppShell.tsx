@@ -11,6 +11,7 @@ import { LeftRail } from "@/components/layout/LeftRail";
 import { TopBar } from "@/components/layout/TopBar";
 import { navItemsFor } from "@/components/layout/nav";
 import { usePlayerSearch } from "@/components/layout/usePlayerSearch";
+import { useReportSearch } from "@/components/layout/useReportSearch";
 import { signOutAction } from "@/lib/auth/actions";
 import type { SessionUser } from "@/lib/auth/users";
 import { RAIL_COOKIE, setPreferenceCookie } from "@/lib/cookies";
@@ -35,6 +36,7 @@ export function AppShell({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
   const playerResults = usePlayerSearch(paletteQuery, paletteOpen);
+  const reportResults = useReportSearch(paletteQuery, paletteOpen);
   const navItems = useMemo(() => navItemsFor(user.role), [user.role]);
 
   const togglePalette = useCallback(() => setPaletteOpen((o) => !o), []);
@@ -112,7 +114,7 @@ export function AppShell({
         commands={commands}
         query={paletteQuery}
         onQueryChange={setPaletteQuery}
-        results={[playerResults]}
+        results={[playerResults, reportResults]}
       />
     </div>
   );

@@ -1,7 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useState } from "react";
+import { ReportsTable } from "@/components/reports/ReportsTable";
+import { buttonClasses } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -10,6 +13,10 @@ import { Tabs } from "@/components/ui/Tabs";
 import { MEASUREMENTS, statGroupFor } from "@/lib/players/config";
 import { formatMeasurement, formatStat } from "@/lib/players/format";
 import type { PlayerDetail, PlayerSeason } from "@/lib/players/queries";
+import { AUDIT_ACTIONS, type AuditAction } from "@/lib/audit/actions";
+import { formatAgo, formatDateTime } from "@/lib/dates";
+import { CONSENSUS_PRECISION, formatGrade } from "@/lib/grades";
+import type { PlayerHistoryItem, ReportListItem } from "@/lib/reports/queries";
 
 // Recharts is only needed on this tab, so it's loaded on demand.
 const StatsTrendChart = dynamic(() => import("@/app/(app)/players/[id]/StatsTrendChart"), {
@@ -22,9 +29,19 @@ import type { PlayerTab } from "@/app/(app)/players/[id]/tabs";
 export function PlayerTabsClient({
   player,
   initialTab,
+  reports,
+  history,
+  canWriteReport,
+  now,
 }: {
   player: PlayerDetail;
   initialTab: PlayerTab;
+  /** Reports on this player the viewer can see. */
+  reports: ReportListItem[];
+  history: PlayerHistoryItem[];
+  canWriteReport: boolean;
+  /** Server render time, for relative dates that hydrate identically. */
+  now: string;
 }) {
   const [tab, setTab] = useState<PlayerTab>(initialTab);
 
@@ -46,23 +63,15 @@ export function PlayerTabsClient({
         { id: "stats", label: "Stats", content: <StatsTab player={player} /> },
         {
           id: "reports",
-          label: "Reports",
+          label: `Reports (${reports.length})`,
           content: (
-            <EmptyState
-              title="No scouting reports yet"
-              description="Graded scouting reports for this player will appear here."
-            />
+            <ReportsTab player={player} reports={reports} canWrite={canWriteReport} now={now} />
           ),
         },
         {
           id: "history",
           label: "History",
-          content: (
-            <EmptyState
-              title="No history yet"
-              description="Grade changes and report revisions will appear here."
-            />
-          ),
+          content: <HistoryTab items={history} now={now} />,
         },
       ]}
     />
@@ -136,5 +145,109 @@ function StatsTab({ player }: { player: PlayerDetail }) {
         </CardBody>
       </Card>
     </div>
+  );
+}
+
+function ReportsTab({
+  player,
+  reports,
+  canWrite,
+  now,
+}: {
+  player: PlayerDetail;
+  reports: ReportListItem[];
+  canWrite: boolean;
+  now: string;
+}) {
+  const write = canWrite ? (
+    <Link href={`/reports/new?player=${player.id}`} className={buttonClasses("primary", "sm")}>
+      Write a report
+    </Link>
+  ) : undefined;
+  return (
+    <div className="space-y-3">
+      {canWrite && reports.length > 0 && <div className="flex justify-end">{write}</div>}
+      <ReportsTable
+        caption={`Scouting reports on ${player.firstName} ${player.lastName}`}
+        items={reports}
+        now={now}
+        showPlayer={false}
+        empty={{
+          title: "No scouting reports yet",
+          description: canWrite
+            ? "Be the first to grade this player."
+            : "Approved scouting reports will appear here.",
+          action: write,
+        }}
+      />
+    </div>
+  );
+}
+
+const HISTORY_VERBS: Record<AuditAction, string> = {
+  [AUDIT_ACTIONS.REPORT_SUBMIT]: "submitted a report",
+  [AUDIT_ACTIONS.REPORT_APPROVE]: "approved a report",
+  [AUDIT_ACTIONS.REPORT_REJECT]: "rejected a report",
+  [AUDIT_ACTIONS.REPORT_REVISE]: "reopened a report",
+};
+
+function HistoryTab({ items, now }: { items: PlayerHistoryItem[]; now: string }) {
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        title="No history yet"
+        description="Report reviews and grade changes will appear here."
+      />
+    );
+  }
+  return (
+    <Card>
+      <CardBody>
+        <ol className="divide-y divide-line" aria-label="Player history">
+          {items.map((item) => {
+            const changed =
+              item.consensusAfter != null && item.consensusAfter !== item.consensusBefore;
+            return (
+              <li
+                key={item.id}
+                className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm"
+              >
+                <span>
+                  <span className="text-fg">{item.actorName}</span>{" "}
+                  <Link
+                    href={`/reports/${item.reportId}`}
+                    className="text-fg-muted hover:text-accent"
+                  >
+                    {HISTORY_VERBS[item.action]}
+                  </Link>
+                  {changed && (
+                    <span className="text-fg-muted">
+                      {" "}
+                      · consensus{" "}
+                      <span data-numeric className="text-fg">
+                        {item.consensusBefore != null
+                          ? formatGrade(item.consensusBefore, CONSENSUS_PRECISION)
+                          : "–"}{" "}
+                        → {formatGrade(item.consensusAfter!, CONSENSUS_PRECISION)}
+                      </span>
+                    </span>
+                  )}
+                  {item.comment && (
+                    <span className="block text-xs text-fg-muted">“{item.comment}”</span>
+                  )}
+                </span>
+                <time
+                  dateTime={item.createdAt}
+                  title={formatDateTime(item.createdAt)}
+                  className="text-xs text-fg-subtle"
+                >
+                  {formatAgo(item.createdAt, now)}
+                </time>
+              </li>
+            );
+          })}
+        </ol>
+      </CardBody>
+    </Card>
   );
 }

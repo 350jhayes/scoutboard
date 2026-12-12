@@ -14,7 +14,7 @@ export type PaletteCommand = {
   run: () => void;
 };
 
-/** Results fetched from the server (players now; reports and boards later). */
+/** Results fetched from the server (players and reports; boards later). */
 export type PaletteResultGroup = {
   heading: string;
   items: PaletteCommand[];

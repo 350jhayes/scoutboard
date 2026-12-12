@@ -11,6 +11,7 @@ import { POST as reviseRoute } from "@/app/api/reports/[id]/revise/route";
 import { GET as getRoute, PATCH as patchRoute } from "@/app/api/reports/[id]/route";
 import { POST as submitRoute } from "@/app/api/reports/[id]/submit/route";
 import { GET as listRoute, POST as createRoute } from "@/app/api/reports/route";
+import { GET as searchRoute } from "@/app/api/reports/search/route";
 import type { RouteContext } from "@/lib/api/handler";
 import { AUDIT_ACTIONS } from "@/lib/audit/actions";
 import { ROLES, type Role } from "@/lib/auth/roles";
@@ -248,6 +249,28 @@ describe("visibility", () => {
     );
     const { data } = await res.json();
     expect(data.items.map((r: { id: string }) => r.id)).toEqual([scoutReport]);
+  });
+});
+
+describe("GET /api/reports/search", () => {
+  it("finds reports by player name, only those the caller can see", async () => {
+    const draft = await createDraft(scout);
+    const pending = await pendingReport(analyst);
+    const q = encodeURIComponent(qb.lastName);
+
+    const asScout = await searchRoute(
+      makeRequest(`/api/reports/search?q=${q}`, { cookie: scout.cookie }),
+      noParams,
+    );
+    expect((await asScout.json()).data.map((r: { id: string }) => r.id).sort()).toEqual(
+      [draft.id, pending].sort(),
+    );
+
+    const asCoach = await searchRoute(
+      makeRequest(`/api/reports/search?q=${q}`, { cookie: coach.cookie }),
+      noParams,
+    );
+    expect((await asCoach.json()).data).toEqual([]);
   });
 });
 
