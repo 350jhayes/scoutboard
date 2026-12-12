@@ -35,9 +35,15 @@ export function canReadReports(role: Role): boolean {
   return visibleStatuses(role).length > 0 || can(role, PERMISSIONS.REPORTS_CREATE);
 }
 
-/** Mongo filter matching exactly the reports `canViewReport` allows. */
-export function visibilityFilter(viewer: Viewer): Record<string, unknown> {
+/**
+ * Mongo filter matching exactly the reports `canViewReport` allows. Pass the author id as
+ * an ObjectId for aggregation pipelines, which (unlike find) don't cast strings.
+ */
+export function visibilityFilter(
+  viewer: Viewer,
+  authorId: unknown = viewer.id,
+): Record<string, unknown> {
   return {
-    $or: [{ author: viewer.id }, { status: { $in: visibleStatuses(viewer.role) } }],
+    $or: [{ author: authorId }, { status: { $in: visibleStatuses(viewer.role) } }],
   };
 }

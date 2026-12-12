@@ -209,12 +209,16 @@ export async function getPlayer(id: string): Promise<PlayerDetail | null> {
   };
 }
 
-/** Quick search across both sports for the command palette. */
-export async function searchPlayers(query: string, limit = 8): Promise<PlayerSearchResult[]> {
+/** Quick search for the command palette (both sports) and pickers (optionally one sport). */
+export async function searchPlayers(
+  query: string,
+  limit = 8,
+  sport?: Sport,
+): Promise<PlayerSearchResult[]> {
   const terms = searchTermRegexes(query);
   if (!terms.length) return [];
   await connectDB();
-  const rows = await Player.find({ searchTokens: { $all: terms } })
+  const rows = await Player.find({ searchTokens: { $all: terms }, ...(sport ? { sport } : {}) })
     .select("sport firstName lastName position grade school.abbr")
     .sort({ grade: -1, _id: 1 })
     .limit(limit)

@@ -37,12 +37,12 @@ export type CreateReportInput = z.infer<typeof createReportSchema>;
  * an edit racing a review) can't silently overwrite each other.
  */
 export const updateReportSchema = reportContentSchema.extend({
-  version: z.number().int().min(1),
+  version: z.number().int().min(0),
 });
 export type UpdateReportInput = z.infer<typeof updateReportSchema>;
 
 export const transitionSchema = z.object({
-  version: z.number().int().min(1),
+  version: z.number().int().min(0),
   comment: z.string().trim().max(L.reviewCommentMax).optional(),
 });
 export type TransitionInput = z.infer<typeof transitionSchema>;
