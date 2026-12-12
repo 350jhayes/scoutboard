@@ -1,9 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { generatePlayers } from "@/lib/seed/players";
+import { generateReports, seededGrade } from "@/lib/seed/reports";
 import { expectNoA11yViolations, loginAs } from "./helpers";
 
-// The demo class is deterministic, so tests can name real rows.
-const players = generatePlayers();
+// The demo class is deterministic, so tests can name real rows. Grades come from the
+// seeded reports: approvals replace a player's baseline with the reports' consensus.
+const seeded = generatePlayers();
+const reportData = generateReports(seeded);
+const players = seeded.map((p) => ({ ...p, grade: seededGrade(p, reportData) }));
 const nfl = players.filter((p) => p.sport === "nfl");
 const topNfl = [...nfl].sort((a, b) => b.grade - a.grade)[0]!;
 const nbaPlayer = players.find((p) => p.sport === "nba" && p.seasons.length > 1)!;

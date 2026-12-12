@@ -103,7 +103,7 @@ export const SKILLS: Record<StatGroupKey, readonly SkillDef[]> = {
   dl: [
     { key: "getOff", label: "Get-off", description: "First-step quickness", weight: 1.25 },
     {
-      key: "hands",
+      key: "handUsage",
       label: "Hand usage",
       description: "Pass-rush moves and counters",
       weight: 1.25,

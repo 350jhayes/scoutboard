@@ -23,11 +23,11 @@ async function main() {
 
   const { seedDemoData } = await import("@/lib/seed");
   const { disconnectDB } = await import("@/lib/db/connect");
-  const { users, players } = await seedDemoData();
+  const { users, players, reports } = await seedDemoData();
   await disconnectDB();
 
   console.info(
-    `Local MongoDB ready at ${uri} (${users} demo users, ${players} players). Ctrl+C to stop.`,
+    `Local MongoDB ready at ${uri} (${users} users, ${players} players, ${reports} reports). Ctrl+C to stop.`,
   );
 
   const shutdown = async () => {
