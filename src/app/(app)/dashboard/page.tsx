@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { PageHeader } from "@/app/(app)/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { GradeChip } from "@/components/ui/GradeChip";
-import { ROLE_LABELS, permissionsFor } from "@/lib/auth/roles";
+import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { PERMISSIONS, ROLE_LABELS, can, permissionsFor } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
-import { GRADE_MAX, GRADE_MIN, gradeTier } from "@/lib/grades";
+import { CONSENSUS_PRECISION, GRADE_MAX, GRADE_MIN, gradeTier } from "@/lib/grades";
+import { toFilters } from "@/lib/players/filters";
+import { formatRound, fullName } from "@/lib/players/format";
+import { listPlayers } from "@/lib/players/queries";
 import { SPORT_COOKIE, SPORT_LABELS, parseSport } from "@/lib/sport";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -15,6 +20,9 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   const [user, cookieStore] = await Promise.all([requireUser(), cookies()]);
   const sport = parseSport(cookieStore.get(SPORT_COOKIE)?.value);
+  const top = can(user.role, PERMISSIONS.PLAYERS_READ)
+    ? (await listPlayers(toFilters({}, sport), 8)).items
+    : [];
   const grades = Array.from({ length: GRADE_MAX - GRADE_MIN + 1 }, (_, i) => GRADE_MAX - i);
 
   return (
@@ -24,7 +32,64 @@ export default async function DashboardPage() {
         description={`Signed in as ${user.name} · ${ROLE_LABELS[user.role]}`}
       />
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-flow-row-dense lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader
+            title="Top prospects"
+            description={`Highest-graded ${SPORT_LABELS[sport]} players`}
+            actions={
+              <Link href="/players" className="text-xs text-fg-muted hover:text-fg">
+                View all →
+              </Link>
+            }
+          />
+          {top.length === 0 ? (
+            <CardBody>
+              <EmptyState
+                title="No players yet"
+                description="Run pnpm seed to load the demo draft class."
+              />
+            </CardBody>
+          ) : (
+            <Table>
+              <caption className="sr-only">Top prospects</caption>
+              <THead>
+                <tr>
+                  <Th className="w-10">#</Th>
+                  <Th>Player</Th>
+                  <Th>Pos</Th>
+                  <Th className="hidden sm:table-cell">School</Th>
+                  <Th align="right">Proj</Th>
+                  <Th align="right">Grade</Th>
+                </tr>
+              </THead>
+              <TBody>
+                {top.map((p, i) => (
+                  <Tr key={p.id}>
+                    <Td className="text-fg-subtle">{i + 1}</Td>
+                    <Td>
+                      <Link
+                        href={`/players/${p.id}`}
+                        className="font-medium text-fg hover:text-accent"
+                      >
+                        {fullName(p)}
+                      </Link>
+                    </Td>
+                    <Td className="text-fg-muted">{p.position}</Td>
+                    <Td className="hidden text-fg-muted sm:table-cell">{p.school.abbr}</Td>
+                    <Td align="right" className="text-fg-muted">
+                      {p.projectedRound ? formatRound(p.projectedRound) : "–"}
+                    </Td>
+                    <Td align="right">
+                      <GradeChip value={p.grade} precision={CONSENSUS_PRECISION} />
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </Card>
+
         <Card className="lg:col-span-2">
           <CardHeader
             title="Recent reports"
