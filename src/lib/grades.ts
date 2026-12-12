@@ -38,10 +38,17 @@ export function gradeTier(value: number): GradeTier {
   return (TIERS.find((t) => step >= t.min) ?? TIERS[TIERS.length - 1]!).tier;
 }
 
-/** Whole grades show as "7", averages as "7.4". */
-export function formatGrade(value: number): string {
+/**
+ * Whole grades show as "7", averages as "7.4". Pass `precision` to fix the decimals, e.g.
+ * consensus grades always use 1 so a column reads 8.0, 7.9 rather than 8, 7.9.
+ */
+export function formatGrade(value: number, precision?: number): string {
+  if (precision !== undefined) return value.toFixed(precision);
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
+
+/** Consensus (averaged) grades always show one decimal. */
+export const CONSENSUS_PRECISION = 1;
 
 /** CSS color for charts (Recharts fills/strokes): reads the theme token. */
 export function gradeColorVar(value: number): string {

@@ -21,13 +21,19 @@ export type Column<Row> = {
   key: string;
   header: React.ReactNode;
   cell: (row: Row) => React.ReactNode;
-  /** Provide to make the column sortable (client-side sort uses it too). */
+  /** Value used for client-side sorting. Providing it makes the column sortable. */
   sortValue?: (row: Row) => string | number | null | undefined;
+  /** Mark sortable without a sortValue, e.g. when the server sorts (controlled mode). */
+  sortable?: boolean;
   align?: Align;
   className?: string;
 };
 
 export type SortState = { key: string; direction: SortDirection } | null;
+
+function isSortable<Row>(col: Column<Row>): boolean {
+  return col.sortable ?? col.sortValue !== undefined;
+}
 
 /**
  * Sortable, compact table. Sorting is client-side by default; pass `sort` and
@@ -44,6 +50,7 @@ export function DataTable<Row>({
   sort: controlledSort,
   defaultSort = null,
   onSortChange,
+  initialDirectionFor,
   className,
 }: {
   columns: Column<Row>[];
@@ -57,6 +64,8 @@ export function DataTable<Row>({
   sort?: SortState;
   defaultSort?: SortState;
   onSortChange?: (sort: SortState) => void;
+  /** Direction a column sorts in on first click (default "asc"), e.g. "desc" for grades. */
+  initialDirectionFor?: (key: string) => SortDirection;
   className?: string;
 }) {
   const [internalSort, setInternalSort] = useState<SortState>(defaultSort);
@@ -64,11 +73,14 @@ export function DataTable<Row>({
   const sort = controlled ? controlledSort : internalSort;
 
   function toggleSort(key: string) {
+    const first = initialDirectionFor?.(key) ?? "asc";
+    const second: SortDirection = first === "asc" ? "desc" : "asc";
+    // Cycle: first direction → opposite → unsorted.
     const next: SortState =
       sort?.key !== key
-        ? { key, direction: "asc" }
-        : sort.direction === "asc"
-          ? { key, direction: "desc" }
+        ? { key, direction: first }
+        : sort.direction === first
+          ? { key, direction: second }
           : null;
     if (!controlled) setInternalSort(next);
     onSortChange?.(next);
@@ -104,9 +116,9 @@ export function DataTable<Row>({
                 align={col.align}
                 className={col.className}
                 sortDirection={
-                  col.sortValue ? (sort?.key === col.key ? sort.direction : null) : undefined
+                  isSortable(col) ? (sort?.key === col.key ? sort.direction : null) : undefined
                 }
-                onSort={col.sortValue ? () => toggleSort(col.key) : undefined}
+                onSort={isSortable(col) ? () => toggleSort(col.key) : undefined}
               >
                 {col.header}
               </Th>

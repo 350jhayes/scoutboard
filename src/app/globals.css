@@ -73,7 +73,12 @@
 
   body {
     @apply bg-canvas text-fg font-sans antialiased;
-    /* Tabular numbers everywhere so stat columns align. */
+  }
+
+  /* Tabular numbers for values so columns align. Not page-wide: Inter's tabular
+     figures also widen hyphens, which spaces out names like "Sterling-Okoro". */
+  dd,
+  [data-numeric] {
     font-variant-numeric: tabular-nums;
   }
 
