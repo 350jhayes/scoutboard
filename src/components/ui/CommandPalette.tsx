@@ -14,6 +14,14 @@ export type PaletteCommand = {
   run: () => void;
 };
 
+/** Results fetched from the server (players now; reports and boards later). */
+export type PaletteResultGroup = {
+  heading: string;
+  items: PaletteCommand[];
+  loading: boolean;
+  error: boolean;
+};
+
 /** Opens the palette on Cmd+K (macOS) or Ctrl+K (everything else). */
 export function useCommandPaletteShortcut(toggle: () => void) {
   useEffect(() => {
@@ -28,20 +36,57 @@ export function useCommandPaletteShortcut(toggle: () => void) {
   }, [toggle]);
 }
 
+export function matchesQuery(command: PaletteCommand, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  return [command.label, ...(command.keywords ?? [])].some((text) =>
+    text.toLowerCase().includes(q),
+  );
+}
+
+const GROUP_HEADING =
+  "[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-fg-subtle [&_[cmdk-group-heading]]:uppercase";
+
 /**
- * Command palette shell. Phase 1 ships navigation and actions; later phases add
- * player, report and board search results as extra groups.
+ * Command palette. Filtering is done here rather than by cmdk, because server results are
+ * already filtered and must not be re-filtered on the client.
  */
 export function CommandPalette({
   open,
   onClose,
   commands,
+  query,
+  onQueryChange,
+  results = [],
 }: {
   open: boolean;
   onClose: () => void;
   commands: PaletteCommand[];
+  query: string;
+  onQueryChange: (query: string) => void;
+  results?: PaletteResultGroup[];
 }) {
-  const groups = Array.from(new Set(commands.map((c) => c.group)));
+  const visible = commands.filter((c) => matchesQuery(c, query));
+  const groups = Array.from(new Set(visible.map((c) => c.group)));
+  const loading = results.some((r) => r.loading);
+  const hasResults = visible.length > 0 || results.some((r) => r.items.length > 0);
+
+  function renderItem(c: PaletteCommand) {
+    return (
+      <Command.Item
+        key={c.id}
+        value={c.id}
+        onSelect={() => {
+          onClose();
+          c.run();
+        }}
+        className="flex h-9 cursor-pointer items-center justify-between gap-3 rounded px-2.5 text-sm text-fg-muted data-[selected=true]:bg-raised data-[selected=true]:text-fg"
+      >
+        <span className="truncate">{c.label}</span>
+        {c.hint && <span className="shrink-0 text-xs text-fg-subtle">{c.hint}</span>}
+      </Command.Item>
+    );
+  }
 
   return (
     <Dialog
@@ -50,39 +95,44 @@ export function CommandPalette({
       label="Command palette"
       className="mt-[12vh] mb-auto w-[min(36rem,92vw)]"
     >
-      <Command label="Command palette" loop className="flex flex-col">
+      <Command label="Command palette" loop shouldFilter={false} className="flex flex-col">
         <Command.Input
           data-autofocus
+          value={query}
+          onValueChange={onQueryChange}
           placeholder="Jump to a page, player, report or board…"
           className="h-11 w-full border-b border-line bg-transparent px-4 text-sm text-fg outline-none placeholder:text-fg-subtle"
         />
         <Command.List className="max-h-80 overflow-y-auto p-1.5">
-          <Command.Empty className="px-3 py-6 text-center text-sm text-fg-muted">
-            No results.
-          </Command.Empty>
+          {loading && !hasResults && (
+            <Command.Loading>
+              <p className="px-3 py-6 text-center text-sm text-fg-muted">Searching…</p>
+            </Command.Loading>
+          )}
+          {!loading && !hasResults && (
+            <Command.Empty className="px-3 py-6 text-center text-sm text-fg-muted">
+              No results.
+            </Command.Empty>
+          )}
+          {results.map(
+            (group) =>
+              (group.items.length > 0 || group.error) && (
+                <Command.Group
+                  key={group.heading}
+                  heading={group.heading}
+                  className={GROUP_HEADING}
+                >
+                  {group.error ? (
+                    <p className="px-2.5 py-2 text-sm text-danger">Search failed. Try again.</p>
+                  ) : (
+                    group.items.map(renderItem)
+                  )}
+                </Command.Group>
+              ),
+          )}
           {groups.map((group) => (
-            <Command.Group
-              key={group}
-              heading={group}
-              className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-fg-subtle [&_[cmdk-group-heading]]:uppercase"
-            >
-              {commands
-                .filter((c) => c.group === group)
-                .map((c) => (
-                  <Command.Item
-                    key={c.id}
-                    value={`${c.label} ${c.id}`}
-                    keywords={c.keywords}
-                    onSelect={() => {
-                      onClose();
-                      c.run();
-                    }}
-                    className="flex h-9 cursor-pointer items-center justify-between rounded px-2.5 text-sm text-fg-muted data-[selected=true]:bg-raised data-[selected=true]:text-fg"
-                  >
-                    <span>{c.label}</span>
-                    {c.hint && <span className="text-xs text-fg-subtle">{c.hint}</span>}
-                  </Command.Item>
-                ))}
+            <Command.Group key={group} heading={group} className={GROUP_HEADING}>
+              {visible.filter((c) => c.group === group).map(renderItem)}
             </Command.Group>
           ))}
         </Command.List>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CommandPalette,
   useCommandPaletteShortcut,
@@ -10,6 +10,7 @@ import {
 import { LeftRail } from "@/components/layout/LeftRail";
 import { TopBar } from "@/components/layout/TopBar";
 import { navItemsFor } from "@/components/layout/nav";
+import { usePlayerSearch } from "@/components/layout/usePlayerSearch";
 import { signOutAction } from "@/lib/auth/actions";
 import type { SessionUser } from "@/lib/auth/users";
 import { RAIL_COOKIE, setPreferenceCookie } from "@/lib/cookies";
@@ -27,11 +28,20 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const shellRef = useRef<HTMLDivElement>(null);
+  // Marks the shell interactive (keyboard shortcuts bound). E2E tests wait for this.
+  useEffect(() => shellRef.current?.setAttribute("data-hydrated", ""), []);
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
+  const playerResults = usePlayerSearch(paletteQuery, paletteOpen);
   const navItems = useMemo(() => navItemsFor(user.role), [user.role]);
 
   const togglePalette = useCallback(() => setPaletteOpen((o) => !o), []);
+  const closePalette = useCallback(() => {
+    setPaletteOpen(false);
+    setPaletteQuery("");
+  }, []);
   useCommandPaletteShortcut(togglePalette);
 
   const changeSport = useCallback(
@@ -73,7 +83,7 @@ export function AppShell({
   ];
 
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div ref={shellRef} className="flex h-dvh overflow-hidden">
       <a
         href="#main"
         className="sr-only z-50 rounded bg-accent px-3 py-2 text-accent-fg focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
@@ -98,8 +108,11 @@ export function AppShell({
       </div>
       <CommandPalette
         open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
+        onClose={closePalette}
         commands={commands}
+        query={paletteQuery}
+        onQueryChange={setPaletteQuery}
+        results={[playerResults]}
       />
     </div>
   );
