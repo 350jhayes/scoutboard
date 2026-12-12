@@ -160,6 +160,8 @@ test.describe("reports accessibility", () => {
     await expect(page.getByRole("table", { name: "Scouting reports" })).toBeVisible();
     await expectNoA11yViolations(page);
 
+    // Open an approved report: approved is final, so parallel tests can't change it.
+    await page.goto("/reports?status=approved");
     await page.getByRole("table", { name: "Scouting reports" }).locator("tbody a").first().click();
     await expect(page.getByRole("list", { name: "Revision history" })).toBeVisible();
     await expectNoA11yViolations(page);
