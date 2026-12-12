@@ -148,7 +148,7 @@ function writeContent(
   const positionLabel =
     positionDef(player.sport, player.position)?.label.toLowerCase() ?? player.position;
   const summary = [
-    `${player.firstName} ${player.lastName} grades out as a ${tier.label.toLowerCase()}-level ${positionLabel}.`,
+    `${player.firstName} ${player.lastName} grades out as ${/^[aeiou]/i.test(tier.label) ? "an" : "a"} ${tier.label.toLowerCase()}-level ${positionLabel}.`,
     `${strengths[0]}.`,
     `The concern: ${weaknesses[0]!.charAt(0).toLowerCase()}${weaknesses[0]!.slice(1)}.`,
     rng.pick(PROJECTION_SENTENCES[tier.key]),
@@ -216,11 +216,19 @@ export function generateReports(
 
         const id = stableId(`report:${index}`);
         const skills = gradeSkills(player, bias, rng);
+        // Comparisons are to one of the three closest-graded players at the same position.
         const comp = rng.chance(0.45)
           ? rng.pick(
-              players.filter(
-                (p) => p.position === player.position && String(p._id) !== String(player._id),
-              ),
+              players
+                .filter(
+                  (p) => p.position === player.position && String(p._id) !== String(player._id),
+                )
+                .sort(
+                  (a, b) =>
+                    Math.abs(a.baselineGrade - player.baselineGrade) -
+                    Math.abs(b.baselineGrade - player.baselineGrade),
+                )
+                .slice(0, 3),
             )
           : null;
         let content: Content = {

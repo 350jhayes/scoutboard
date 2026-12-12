@@ -46,6 +46,20 @@ describe("synthetic report generator", () => {
     }
   });
 
+  it("compares players with prospects of a similar grade at the same position", () => {
+    const byId = new Map(players.map((p) => [String(p._id), p]));
+    for (const r of data.reports.filter((r) => r.comparisonPlayer)) {
+      const player = byId.get(String(r.player))!;
+      const comp = byId.get(String(r.comparisonPlayer))!;
+      expect(comp.position).toBe(player.position);
+      const gap = (p: (typeof players)[number]) => Math.abs(p.baselineGrade - player.baselineGrade);
+      const closer = players.filter(
+        (p) => p.position === player.position && p !== player && gap(p) < gap(comp),
+      );
+      expect(closer.length).toBeLessThan(3);
+    }
+  });
+
   it("stores the overall grade the model would calculate", () => {
     for (const r of data.reports) {
       expect(r.overall).toBe(overallGrade(skillsFor(r.sport, r.position), r.skills));
