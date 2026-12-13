@@ -10,7 +10,7 @@ import { z } from "zod";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { FormField, Textarea } from "@/components/ui/Input";
-import { ApiClientError, apiSend } from "@/lib/api/client";
+import { apiSend, errorMessage } from "@/lib/api/client";
 import { REPORT_LIMITS } from "@/lib/reports/config";
 import type { WorkflowAction } from "@/lib/reports/workflow";
 
@@ -47,13 +47,6 @@ const reviewSchema = (action: ReviewAction) =>
         : z.string().trim().max(REPORT_LIMITS.reviewCommentMax),
   });
 
-function messageOf(err: unknown): string {
-  if (err instanceof ApiClientError) {
-    return [err.message, ...err.formErrors].join(" ");
-  }
-  return "Something went wrong. Please try again.";
-}
-
 /**
  * The workflow buttons a user is allowed (server-computed `actions`). The server enforces
  * the same rules again on every request; this only decides what to show.
@@ -83,7 +76,7 @@ export function ReportActionsClient({
       router.refresh();
       return true;
     } catch (err) {
-      setError(messageOf(err));
+      setError(errorMessage(err));
       return false;
     } finally {
       setPending(null);

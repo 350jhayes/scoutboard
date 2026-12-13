@@ -17,6 +17,8 @@ const ROUTE_PERMISSIONS: ReadonlyArray<readonly [prefix: string, permission: Per
   ["/players", PERMISSIONS.PLAYERS_READ],
   ["/reports/new", PERMISSIONS.REPORTS_CREATE],
   ["/reports", PERMISSIONS.REPORTS_READ_APPROVED],
+  ["/boards", PERMISSIONS.BOARDS_READ],
+  ["/watchlists", PERMISSIONS.WATCHLISTS_MANAGE],
 ];
 
 export type AccessDecision =

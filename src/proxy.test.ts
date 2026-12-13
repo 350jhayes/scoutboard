@@ -23,14 +23,20 @@ function redirectTarget(res: Response): string | null {
 }
 
 describe("proxy: signed-out visitors", () => {
-  it.each(["/dashboard", "/admin", "/admin/users", "/players/123", "/reports", "/reports/new"])(
-    "redirects %s to sign-in",
-    async (path) => {
-      const res = await visit(path);
-      expect(res.status).toBe(307);
-      expect(redirectTarget(res)).toBe(`/sign-in?callbackUrl=${encodeURIComponent(path)}`);
-    },
-  );
+  it.each([
+    "/dashboard",
+    "/admin",
+    "/admin/users",
+    "/players/123",
+    "/reports",
+    "/reports/new",
+    "/boards",
+    "/watchlists",
+  ])("redirects %s to sign-in", async (path) => {
+    const res = await visit(path);
+    expect(res.status).toBe(307);
+    expect(redirectTarget(res)).toBe(`/sign-in?callbackUrl=${encodeURIComponent(path)}`);
+  });
 
   it("allows the sign-in page", async () => {
     const res = await visit("/sign-in");
