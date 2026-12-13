@@ -102,7 +102,18 @@ export function Td({
   align = "left",
   ...props
 }: TdHTMLAttributes<HTMLTableCellElement> & { align?: Align }) {
-  return <td className={cn("h-9 px-3 whitespace-nowrap", ALIGN[align], className)} {...props} />;
+  // Right-aligned and centered cells hold numbers: use tabular figures so they line up.
+  return (
+    <td
+      className={cn(
+        "h-9 px-3 whitespace-nowrap",
+        ALIGN[align],
+        align !== "left" && "tabular-nums",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 /** Row actions: shown on row hover or when anything in the row has keyboard focus. */

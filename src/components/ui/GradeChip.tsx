@@ -14,11 +14,14 @@ export function GradeChip({
   value,
   size = "sm",
   showLabel = false,
+  precision,
   className,
 }: {
   value: number | null | undefined;
   size?: Size;
   showLabel?: boolean;
+  /** Fixed decimals (see formatGrade). */
+  precision?: number;
   className?: string;
 }) {
   if (value == null) {
@@ -38,7 +41,7 @@ export function GradeChip({
   }
 
   const tier = gradeTier(value);
-  const label = `Grade ${formatGrade(value)} of 10, ${tier.label}`;
+  const label = `Grade ${formatGrade(value, precision)} of 10, ${tier.label}`;
 
   return (
     <span className={cn("inline-flex items-center gap-1.5", className)}>
@@ -52,7 +55,7 @@ export function GradeChip({
         aria-label={label}
         title={label}
       >
-        {formatGrade(value)}
+        {formatGrade(value, precision)}
       </span>
       {showLabel && <span className="text-xs text-fg-muted">{tier.label}</span>}
     </span>

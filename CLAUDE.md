@@ -56,7 +56,9 @@ Role string literals anywhere else are a lint error. Only gm/admin have `reports
   default Tailwind palette is disabled, and hex literals in components are a lint error.
 - **One 1–10 grade scale** (red → amber → green): use `<GradeChip>` and `src/lib/grades.ts`
   (`gradeColorVar()` for charts) everywhere a grade appears.
-- Barlow Condensed for headings (`font-display`, uppercase), Inter for body, tabular numbers globally.
+- Barlow Condensed for headings (`font-display`, uppercase), Inter for body. Tabular figures on
+  numeric values only (right-aligned `Td`, `dd`, `[data-numeric]`), not page-wide: Inter's
+  tabular figures widen hyphens. Heights and lengths display in eighths (`6'3½"`).
 - Dense: compact rows, sticky headers, sortable columns (`<DataTable>`), hover row actions.
 - Every list gets a loading skeleton and an empty state. Motion is 150ms with no bounce.
 - WCAG AA: visible focus rings (global `:focus-visible`), keyboard reachable, axe checks in E2E.
@@ -67,8 +69,16 @@ Role string literals anywhere else are a lint error. Only gm/admin have `reports
 - Server `page.tsx` by default; add a `*Client.tsx` beside it only for interactivity.
 - UI primitives live in `src/components/ui/`, the shell in `src/components/layout/`.
 - Models live in `src/models/` and use `ROLE_VALUES` etc. from the shared modules for enums.
+- Sport-specific player data (positions, stat columns, measurements, draft rounds) lives only
+  in `src/lib/players/config.ts`. Lists keep filters, sort and page in the URL
+  (`filters.ts`); pages and APIs share query functions (`queries.ts`).
+- Never import non-component values (constants, helpers) into a server component from a
+  `"use client"` file: they arrive as client references. Put shared values in a plain module.
+- Consensus grades render with `precision={CONSENSUS_PRECISION}`; report skill grades are whole.
 - Synthetic data only: invented names and teams, no real players, logos or scraped stats.
 - Tests: unit tests for pure logic, integration tests for API/auth with a real in-memory Mongo
-  and real session cookies (`tests/helpers`), Playwright for user flows.
+  and real session cookies (`tests/helpers`), Playwright for user flows. E2E specs sign in via
+  `loginAs()` (sessions saved by `e2e/auth.setup.ts`); only auth tests use the sign-in UI. API
+  integration tests live in `tests/integration/`, never in `src/app/api`.
 - Conventional commits, small and focused. One branch + PR per phase/feature. Update
   `CHANGELOG.md` each phase, and add an ADR in `docs/decisions/` for notable decisions.

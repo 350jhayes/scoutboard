@@ -15,12 +15,14 @@ async function main() {
   process.env.MONGODB_URI = uri;
   process.env.AUTH_SECRET ??= "local-db-script-does-not-use-auth-secret-000";
 
-  const { seedDemoUsers } = await import("@/lib/seed/users");
+  const { seedDemoData } = await import("@/lib/seed");
   const { disconnectDB } = await import("@/lib/db/connect");
-  const count = await seedDemoUsers();
+  const { users, players } = await seedDemoData();
   await disconnectDB();
 
-  console.info(`Local MongoDB ready at ${uri} (${count} demo users seeded). Ctrl+C to stop.`);
+  console.info(
+    `Local MongoDB ready at ${uri} (${users} demo users, ${players} players). Ctrl+C to stop.`,
+  );
 
   const shutdown = async () => {
     await server.stop();

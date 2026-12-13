@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { demoLogin, expectNoA11yViolations } from "./helpers";
+import { expectNoA11yViolations, loginAs } from "./helpers";
 
 test.describe("app shell", () => {
   test("Cmd/Ctrl+K opens the command palette and navigates", async ({ page }) => {
-    await demoLogin(page, "Admin");
+    await loginAs(page, "Admin");
     await page.keyboard.press("ControlOrMeta+k");
     const palette = page.getByRole("dialog", { name: "Command palette" });
     await expect(palette).toBeVisible();
@@ -16,7 +16,7 @@ test.describe("app shell", () => {
   });
 
   test("sport toggle switches the war room and persists across reloads", async ({ page }) => {
-    await demoLogin(page, "General Manager");
+    await loginAs(page, "General Manager");
     await expect(page.getByRole("heading", { name: "NFL War Room" })).toBeVisible();
 
     await page.getByText("NBA", { exact: true }).click();
@@ -26,21 +26,21 @@ test.describe("app shell", () => {
   });
 
   test("left rail collapses and remembers it", async ({ page }) => {
-    await demoLogin(page, "Analyst");
+    await loginAs(page, "Analyst");
     await page.getByRole("button", { name: "Collapse navigation" }).click();
     await page.reload();
     await expect(page.getByRole("button", { name: "Expand navigation" })).toBeVisible();
   });
 
   test("keyboard users can skip to content", async ({ page }) => {
-    await demoLogin(page, "Coach");
+    await loginAs(page, "Coach");
     await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: "Skip to content" });
     await expect(skip).toBeFocused();
   });
 
   test("custom 404 page", async ({ page }) => {
-    await demoLogin(page, "Scout");
+    await loginAs(page, "Scout");
     const res = await page.goto("/definitely-not-a-page");
     expect(res?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "Off the board" })).toBeVisible();
@@ -54,12 +54,12 @@ test.describe("accessibility @responsive", () => {
   });
 
   test("dashboard has no serious WCAG violations", async ({ page }) => {
-    await demoLogin(page, "General Manager");
+    await loginAs(page, "General Manager");
     await expectNoA11yViolations(page);
   });
 
   test("users table has no serious WCAG violations", async ({ page }) => {
-    await demoLogin(page, "Admin");
+    await loginAs(page, "Admin");
     await page.goto("/admin/users");
     await expect(page.getByRole("table", { name: "Users" })).toBeVisible();
     await expectNoA11yViolations(page);

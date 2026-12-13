@@ -11,7 +11,7 @@ players, write graded scouting reports and build big boards in one fast, keyboar
 
 _Coming after the deployment step._ One-click demo logins for every role are on the sign-in
 page. You can also sign in with `demo-<role>@scoutboard.dev` / `scoutboard-demo`
-(roles: `gm`, `scout`, `analyst`, `coach`, `admin`). All data is synthetic.
+(roles: `gm`, `scout`, `analyst`, `coach`, `admin`). All data is synthetic: names, schools, colors and stats are generated.
 
 <!-- Screenshots / GIF: Phase 5 -->
 
@@ -22,9 +22,13 @@ page. You can also sign in with `demo-<role>@scoutboard.dev` / `scoutboard-demo`
   limiting, validation, consistent errors). Page protection runs in the Next.js proxy.
 - **War Room UI**: dark, dense, keyboard-first, with a ⌘K command palette, NFL/NBA toggle,
   sortable sticky tables and a single 1–10 grade color scale
+- **Player database**: 150 synthetic NFL and NBA prospects with measurements, combine
+  testing and season stats; indexed search, filters, sorting and pagination kept in the URL
+- **Broadcast-style player profiles** with team colors, key measurements, a consensus grade
+  and season trend charts
 - **Demo mode** with one-click logins per role
-- _Coming next:_ player database, scouting reports with an approval workflow, drag-and-drop big
-  boards, watchlists
+- _Coming next:_ scouting reports with an approval workflow, drag-and-drop big boards,
+  watchlists
 
 ## Tech stack
 
@@ -75,11 +79,14 @@ pnpm test:coverage  # with coverage report (coverage/index.html)
 pnpm test:e2e       # Playwright: builds the app, starts a seeded DB, runs browser tests
 ```
 
-- **Unit tests** cover business rules: the permission matrix, grade scale, env validation and
-  password hashing.
+- **Unit tests** cover business rules: the permission matrix, grade scale, env validation,
+  password hashing, URL filter parsing, formatting and the synthetic data generator (realistic
+  ranges, deterministic output).
 - **Integration tests** run the real API wrapper against an in-memory MongoDB with real
   encrypted session cookies. They prove, for example, that a scout gets `403` when trying to
   approve a report, and that a demoted user loses access immediately.
+- **Query tests** check filters, prefix search, sorting (missing values last), gap-free
+  pagination, and use MongoDB `explain()` to prove searches hit an index.
 - **Proxy tests** prove `/admin` and every app page are protected.
 - **E2E tests** drive the real production build in Chromium: demo logins, role restrictions,
   the command palette, and automated WCAG checks (axe) at desktop and tablet widths.
@@ -95,7 +102,7 @@ CI runs all of this on every pull request.
 ## Roadmap
 
 1. ✅ Foundation: auth, roles, API wrapper, design system, CI
-2. Players: database, search and filters, profile pages
+2. ✅ Players: database, search and filters, profile pages
 3. Scouting reports: graded reports with an approval workflow and audit log
 4. Big boards and watchlists
 5. Polish and launch: nightly demo reset, Sentry, Lighthouse, screenshots

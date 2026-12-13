@@ -1,10 +1,11 @@
 import "./load-env";
 import { disconnectDB } from "@/lib/db/connect";
-import { DEMO_PASSWORD, seedDemoUsers } from "@/lib/seed/users";
+import { seedDemoData } from "@/lib/seed";
+import { DEMO_PASSWORD } from "@/lib/seed/users";
 
 async function main() {
-  const count = await seedDemoUsers();
-  console.info(`Seeded ${count} demo users (password: ${DEMO_PASSWORD}).`);
+  const { users, players } = await seedDemoData();
+  console.info(`Seeded ${users} demo users (password: ${DEMO_PASSWORD}) and ${players} players.`);
 }
 
 main()

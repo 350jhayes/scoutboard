@@ -28,12 +28,15 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
+    { name: "setup", testMatch: /auth\.setup\.ts/ },
     {
       name: "desktop",
+      dependencies: ["setup"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
     {
       name: "tablet",
+      dependencies: ["setup"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 820, height: 1180 } },
       grep: /@responsive/,
     },

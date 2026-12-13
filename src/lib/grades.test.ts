@@ -46,3 +46,11 @@ describe("grade scale", () => {
     expect(gradeColorVar(6.6)).toBe("var(--color-grade-7)");
   });
 });
+
+describe("formatGrade precision", () => {
+  it("can fix the decimals so columns read consistently", () => {
+    expect(formatGrade(8, 1)).toBe("8.0");
+    expect(formatGrade(7.94, 1)).toBe("7.9");
+    expect(formatGrade(8)).toBe("8");
+  });
+});
