@@ -49,6 +49,15 @@ export type RouteContext = { params: Promise<Record<string, string | string[] | 
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+/**
+ * Marks handlers built by withApi, with their declared access. tests/integration/
+ * api-routes.test.ts imports every route module and fails if any handler lacks it.
+ */
+export const WITH_API = Symbol.for("scoutboard.withApi");
+export type ApiHandler = ((req: NextRequest, ctx: RouteContext) => Promise<Response>) & {
+  [WITH_API]: Access;
+};
+
 /** Return from a handler to choose a status code (e.g. 201) while keeping the { data } shape. */
 export function json<T>(data: T, init: ResponseInit = {}): Response {
   const body: ApiSuccessBody<T> = { data };
@@ -86,6 +95,13 @@ function toApiError(error: unknown): ApiError {
     );
     return new ApiError("VALIDATION_ERROR", "Invalid data", { details: { fieldErrors } });
   }
+  if (error instanceof mongoose.Error.VersionError) {
+    // Optimistic concurrency: someone saved the document after we loaded it.
+    return new ApiError(
+      "CONFLICT",
+      "This record changed while you were editing. Reload and try again.",
+    );
+  }
   if (error instanceof mongoose.Error.CastError) {
     return new ApiError("BAD_REQUEST", `Invalid value for ${error.path}`);
   }
@@ -105,8 +121,8 @@ export function withApi<
 >(
   options: ApiOptions<A, B, Q, P>,
   handler: (ctx: ApiContext<A, Infer<B>, Infer<Q>, Infer<P>>) => Promise<unknown>,
-): (req: NextRequest, ctx: RouteContext) => Promise<Response> {
-  return async (req, routeCtx) => {
+): ApiHandler {
+  const route = async (req: NextRequest, routeCtx: RouteContext): Promise<Response> => {
     try {
       // 1. Authentication
       let user: SessionUser | null = null;
@@ -159,4 +175,5 @@ export function withApi<
       return errorResponse(toApiError(error));
     }
   };
+  return Object.assign(route, { [WITH_API]: options.access });
 }

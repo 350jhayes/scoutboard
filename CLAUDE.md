@@ -34,7 +34,8 @@ Role string literals anywhere else are a lint error. Only gm/admin have `reports
 
 ## Non-negotiables
 
-1. **Every API route uses `withApi`** (`src/lib/api/handler.ts`), which does: session auth (the
+1. **Every API route uses `withApi`** (`src/lib/api/handler.ts`, enforced by
+   `tests/integration/api-routes.test.ts`), which does: session auth (the
    role is re-read from the DB), permission check, rate limiting (on by default for
    POST/PUT/PATCH/DELETE), Zod validation of params/query/body, try/catch and the one error shape
    `{ error: { code, message, details? } }`. Success is `{ data }`. Every route declares
@@ -49,6 +50,20 @@ Role string literals anywhere else are a lint error. Only gm/admin have `reports
    `src/instrumentation.ts`). Keep `.env.example` in sync.
 6. Rate-limit auth and write routes (MongoDB-backed, `src/lib/api/rate-limit.ts`). Audit-log
    every report approval and rejection (Phase 3).
+
+## Scouting reports (Phase 3)
+
+- Skills, weights and text limits live only in `src/lib/reports/config.ts`.
+- Workflow rules live only in `src/lib/reports/workflow.ts` (pure). The API, pages and tests
+  call `authorize()` / `decide()` / `availableActions()`; never check `status` ad hoc.
+  Transition routes are built with `transitionRoute(action)`.
+- Visibility lives only in `src/lib/reports/visibility.ts`: drafts are author-only; hidden
+  reports are 404s. Every report query takes the viewer and applies it.
+- Writes go through `src/lib/reports/service.ts`: report + revision + audit entry (+
+  consensus on approve) in **one transaction**, with optimistic concurrency (`version`, 409
+  when stale). Local, test and E2E MongoDB are single-node replica sets for this.
+- `AuditLog` is append-only (the model refuses updates and deletes).
+- Overall and consensus grades are calculated server-side, never accepted from clients.
 
 ## Design rules: "War Room"
 
@@ -74,7 +89,10 @@ Role string literals anywhere else are a lint error. Only gm/admin have `reports
   (`filters.ts`); pages and APIs share query functions (`queries.ts`).
 - Never import non-component values (constants, helpers) into a server component from a
   `"use client"` file: they arrive as client references. Put shared values in a plain module.
-- Consensus grades render with `precision={CONSENSUS_PRECISION}`; report skill grades are whole.
+- Averaged grades (consensus, report overall) render with `precision={CONSENSUS_PRECISION}`;
+  report skill grades are whole.
+- Relative dates in client components use `formatAgo(iso, now)` with `now` passed from the
+  server, so server and client render the same text.
 - Synthetic data only: invented names and teams, no real players, logos or scraped stats.
 - Tests: unit tests for pure logic, integration tests for API/auth with a real in-memory Mongo
   and real session cookies (`tests/helpers`), Playwright for user flows. E2E specs sign in via

@@ -23,7 +23,7 @@ function redirectTarget(res: Response): string | null {
 }
 
 describe("proxy: signed-out visitors", () => {
-  it.each(["/dashboard", "/admin", "/admin/users", "/players/123"])(
+  it.each(["/dashboard", "/admin", "/admin/users", "/players/123", "/reports", "/reports/new"])(
     "redirects %s to sign-in",
     async (path) => {
       const res = await visit(path);
@@ -64,6 +64,12 @@ describe("proxy: signed-in users", () => {
 
   it("lets any role into regular app pages", async () => {
     expect(redirectTarget(await visit("/dashboard", ROLES.COACH))).toBeNull();
+    expect(redirectTarget(await visit("/reports", ROLES.COACH))).toBeNull();
+  });
+
+  it("keeps coaches out of the report editor", async () => {
+    expect(redirectTarget(await visit("/reports/new", ROLES.COACH))).toBe("/forbidden");
+    expect(redirectTarget(await visit("/reports/new", ROLES.SCOUT))).toBeNull();
   });
 
   it("bounces signed-in users from sign-in to the dashboard", async () => {

@@ -47,7 +47,7 @@ export function formatGrade(value: number, precision?: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
-/** Consensus (averaged) grades always show one decimal. */
+/** Averaged grades (a player's consensus, a report's overall) always show one decimal. */
 export const CONSENSUS_PRECISION = 1;
 
 /** CSS color for charts (Recharts fills/strokes): reads the theme token. */

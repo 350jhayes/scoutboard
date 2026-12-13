@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { PageHeader } from "@/app/(app)/PageHeader";
+import { ReportMiniTable } from "@/components/reports/ReportMiniTable";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -13,6 +14,8 @@ import { CONSENSUS_PRECISION, GRADE_MAX, GRADE_MIN, gradeTier } from "@/lib/grad
 import { toFilters } from "@/lib/players/filters";
 import { formatRound, fullName } from "@/lib/players/format";
 import { listPlayers } from "@/lib/players/queries";
+import { toReportFilters } from "@/lib/reports/filters";
+import { countReviewQueue, listMyOpenReports, listReports } from "@/lib/reports/queries";
 import { SPORT_COOKIE, SPORT_LABELS, parseSport } from "@/lib/sport";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -20,9 +23,17 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   const [user, cookieStore] = await Promise.all([requireUser(), cookies()]);
   const sport = parseSport(cookieStore.get(SPORT_COOKIE)?.value);
-  const top = can(user.role, PERMISSIONS.PLAYERS_READ)
-    ? (await listPlayers(toFilters({}, sport), 8)).items
-    : [];
+  const reviewer = can(user.role, PERMISSIONS.REPORTS_REVIEW);
+  const author = can(user.role, PERMISSIONS.REPORTS_CREATE);
+  const [top, queue, queueCount, open, approved] = await Promise.all([
+    can(user.role, PERMISSIONS.PLAYERS_READ)
+      ? listPlayers(toFilters({}, sport), 8).then((r) => r.items)
+      : [],
+    reviewer ? listReports(user, toReportFilters({ view: "queue" }, sport), 6) : null,
+    reviewer ? countReviewQueue(user, sport) : 0,
+    !reviewer && author ? listMyOpenReports(user) : null,
+    listReports(user, toReportFilters({ status: "approved" }, sport), 6),
+  ]);
   const grades = Array.from({ length: GRADE_MAX - GRADE_MIN + 1 }, (_, i) => GRADE_MAX - i);
 
   return (
@@ -90,17 +101,67 @@ export default async function DashboardPage() {
           )}
         </Card>
 
+        {queue && (
+          <Card className="lg:col-span-2">
+            <CardHeader
+              title={`Review queue (${queueCount})`}
+              description={`${SPORT_LABELS[sport]} reports waiting for your approval`}
+              actions={
+                <Link href="/reports?view=queue" className="text-xs text-fg-muted hover:text-fg">
+                  Open queue →
+                </Link>
+              }
+            />
+            <ReportMiniTable
+              caption="Review queue"
+              items={queue.items}
+              empty={{ title: "Queue is clear", description: "No reports are waiting for review." }}
+            />
+          </Card>
+        )}
+
+        {open && (
+          <Card className="lg:col-span-2">
+            <CardHeader
+              title="Your open reports"
+              description="Drafts and reports sent back for revision"
+              actions={
+                <Link href="/reports?view=mine" className="text-xs text-fg-muted hover:text-fg">
+                  All my reports →
+                </Link>
+              }
+            />
+            <ReportMiniTable
+              caption="Your open reports"
+              items={open}
+              showStatus
+              showAuthor={false}
+              empty={{
+                title: "Nothing open",
+                description: "Start a report from any player's profile.",
+              }}
+            />
+          </Card>
+        )}
+
         <Card className="lg:col-span-2">
           <CardHeader
-            title="Recent reports"
-            description="Latest scouting reports across your staff"
+            title="Recently approved"
+            description={`Latest approved ${SPORT_LABELS[sport]} scouting reports`}
+            actions={
+              <Link href="/reports?status=approved" className="text-xs text-fg-muted hover:text-fg">
+                View all →
+              </Link>
+            }
           />
-          <CardBody>
-            <EmptyState
-              title="No reports yet"
-              description="Scouting reports will show up here once the reports module ships."
-            />
-          </CardBody>
+          <ReportMiniTable
+            caption="Recently approved reports"
+            items={approved.items}
+            empty={{
+              title: "No approved reports yet",
+              description: "Reports appear here once a GM approves them.",
+            }}
+          />
         </Card>
 
         <Card>

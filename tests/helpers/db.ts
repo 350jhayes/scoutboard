@@ -1,14 +1,17 @@
 import mongoose from "mongoose";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { connectDB, disconnectDB } from "@/lib/db/connect";
 import { resetEnvCache } from "@/lib/env";
 
-let server: MongoMemoryServer | null = null;
+let server: MongoMemoryReplSet | null = null;
 
-/** Starts a real, isolated MongoDB for one test file. */
+/**
+ * Starts a real, isolated MongoDB for one test file: a single-node replica set, like
+ * Atlas, so transactions behave as they do in production.
+ */
 export async function startTestDb(): Promise<void> {
-  server = await MongoMemoryServer.create();
-  process.env.MONGODB_URI = `${server.getUri()}scoutboard-test`;
+  server = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: "wiredTiger" } });
+  process.env.MONGODB_URI = server.getUri("scoutboard-test");
   resetEnvCache();
   await connectDB();
   // Build unique/TTL indexes up front so duplicate-key behaviour is real.

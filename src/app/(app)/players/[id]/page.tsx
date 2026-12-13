@@ -5,10 +5,11 @@ import { cache } from "react";
 import { PlayerHeader } from "@/app/(app)/players/[id]/PlayerHeader";
 import { PlayerTabsClient } from "@/app/(app)/players/[id]/PlayerTabsClient";
 import { parsePlayerTab } from "@/app/(app)/players/[id]/tabs";
-import { PERMISSIONS } from "@/lib/auth/roles";
+import { PERMISSIONS, can } from "@/lib/auth/roles";
 import { requirePermission } from "@/lib/auth/session";
 import { fullName } from "@/lib/players/format";
 import { getPlayer } from "@/lib/players/queries";
+import { getPlayerHistory, listPlayerReports } from "@/lib/reports/queries";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -24,9 +25,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function PlayerPage({ params, searchParams }: Props) {
-  await requirePermission(PERMISSIONS.PLAYERS_READ);
+  const user = await requirePermission(PERMISSIONS.PLAYERS_READ);
   const [{ id }, { tab }] = await Promise.all([params, searchParams]);
-  const player = await loadPlayer(id);
+  const [player, reports, history] = await Promise.all([
+    loadPlayer(id),
+    listPlayerReports(user, id),
+    getPlayerHistory(user, id),
+  ]);
   if (!player) notFound();
 
   return (
@@ -35,7 +40,14 @@ export default async function PlayerPage({ params, searchParams }: Props) {
         ← All players
       </Link>
       <PlayerHeader player={player} />
-      <PlayerTabsClient player={player} initialTab={parsePlayerTab(tab)} />
+      <PlayerTabsClient
+        player={player}
+        initialTab={parsePlayerTab(tab)}
+        reports={reports}
+        history={history}
+        canWriteReport={can(user.role, PERMISSIONS.REPORTS_CREATE)}
+        now={new Date().toISOString()}
+      />
     </div>
   );
 }

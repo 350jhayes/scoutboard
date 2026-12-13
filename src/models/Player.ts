@@ -51,10 +51,13 @@ const playerSchema = new Schema(
     /** null = projected to go undrafted. */
     projectedRound: { type: Number, min: 1, max: 7, default: null },
     /**
-     * Consensus grade (1–10). Seeded for now; from Phase 3 it is recalculated from approved
-     * scouting reports.
+     * Consensus grade (1–10): the mean of approved scouting reports' overall grades,
+     * recalculated on every approval (lib/reports/service.ts). Equals baselineGrade until
+     * the player has an approved report.
      */
     grade: { type: Number, min: GRADE_MIN, max: GRADE_MAX, default: null },
+    /** Pre-report board grade, the consensus fallback. */
+    baselineGrade: { type: Number, min: GRADE_MIN, max: GRADE_MAX, default: null },
     measurements: { type: measurementsSchema, default: {} },
     seasons: { type: [seasonSchema], default: [] },
     /** Derived on save; see lib/players/search.ts. */
