@@ -59,9 +59,10 @@ const DEMO_KEYS: Record<Exclude<SeedUserKey, (typeof STAFF)[number]["key"]>, Rol
   demoAnalyst: ROLES.ANALYST,
   demoGm: ROLES.GM,
   demoAdmin: ROLES.ADMIN,
+  demoCoach: ROLES.COACH,
 };
 
-/** Creates the staff accounts and returns every seed author/reviewer by key. */
+/** Creates the staff accounts and returns every seeded user (staff and demo) by key. */
 export async function seedStaffUsers(): Promise<Record<SeedUserKey, { id: string; role: Role }>> {
   await connectDB();
   for (const staff of STAFF) {
