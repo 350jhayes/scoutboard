@@ -39,7 +39,11 @@ export const PERMISSIONS = {
   /** Approve or reject a pending report. */
   REPORTS_REVIEW: "reports:review",
   BOARDS_READ: "boards:read",
+  /** Create boards and edit any board (reorder, tiers, rename). */
   BOARDS_WRITE: "boards:write",
+  /** Delete any board, not just your own. */
+  BOARDS_MANAGE: "boards:manage",
+  /** Own watchlists: create, share, add and remove players. */
   WATCHLISTS_MANAGE: "watchlists:manage",
   USERS_MANAGE: "users:manage",
   AUDIT_READ: "audit:read",
