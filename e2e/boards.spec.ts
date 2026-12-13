@@ -50,10 +50,16 @@ test.describe("big boards", () => {
     await page.goto(`/boards/${id}`);
     await expect.poll(() => playerOrder(page)).toEqual([name(a), name(b), name(c)]);
 
+    // Wait for each screen-reader announcement before the next key, as a user would hear
+    // them; pressing keys faster than dnd-kit reacts makes slow CI machines drop the move.
+    const announcer = page.getByRole("status").filter({ hasText: name(a) });
     await page.getByRole("button", { name: `Reorder ${name(a)}` }).focus();
     await page.keyboard.press("Space");
+    await expect(announcer).toContainText("Picked up");
     await page.keyboard.press("ArrowDown");
+    await expect(announcer).toContainText("moved to position 3");
     await page.keyboard.press("Space");
+    await expect(announcer).toContainText("dropped at position 3");
     await expectSaved(page);
 
     await page.reload();

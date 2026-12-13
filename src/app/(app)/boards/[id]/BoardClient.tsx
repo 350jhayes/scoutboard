@@ -155,10 +155,14 @@ export function BoardClient({
   const announcements: Announcements = {
     onDragStart: ({ active }) =>
       `Picked up ${labelFor(active.id)}, position ${positionOf(active.id)} of ${rows.length}.`,
+    // Picking a row up also reports it "over" its own spot: stay quiet so the
+    // "Picked up" announcement isn't immediately replaced.
     onDragOver: ({ active, over }) =>
-      over
-        ? `${labelFor(active.id)} moved to position ${positionOf(over.id)} of ${rows.length}.`
-        : `${labelFor(active.id)} is no longer over the board.`,
+      over?.id === active.id
+        ? undefined
+        : over
+          ? `${labelFor(active.id)} moved to position ${positionOf(over.id)} of ${rows.length}.`
+          : `${labelFor(active.id)} is no longer over the board.`,
     onDragEnd: ({ active, over }) =>
       over
         ? `${labelFor(active.id)} dropped at position ${positionOf(over.id)} of ${rows.length}.`
