@@ -1,0 +1,59 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * E2E runs against a production build (`next build && next start`) backed by a
+ * throwaway, seeded MongoDB, so it tests what actually ships.
+ */
+const APP_PORT = 3100;
+const DB_PORT = 27019;
+const baseURL = `http://localhost:${APP_PORT}`;
+
+const appEnv = {
+  MONGODB_URI: `mongodb://127.0.0.1:${DB_PORT}/scoutboard`,
+  AUTH_SECRET: process.env.AUTH_SECRET ?? "e2e-secret-e2e-secret-e2e-secret-0123456",
+  AUTH_URL: baseURL,
+  DEMO_MODE: "true",
+};
+
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 1 : 0,
+  workers: process.env.CI ? 2 : undefined,
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"]],
+  use: {
+    baseURL,
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  projects: [
+    {
+      name: "desktop",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+    },
+    {
+      name: "tablet",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 820, height: 1180 } },
+      grep: /@responsive/,
+    },
+  ],
+  webServer: [
+    {
+      command: "pnpm db:local",
+      env: { LOCAL_DB_PORT: String(DB_PORT) },
+      port: DB_PORT,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      command: process.env.PLAYWRIGHT_SKIP_BUILD
+        ? `pnpm start -p ${APP_PORT}`
+        : `pnpm build && pnpm start -p ${APP_PORT}`,
+      env: appEnv,
+      url: `${baseURL}/sign-in`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 240_000,
+    },
+  ],
+});

@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+/*
+ * War Room design tokens. This file is the ONLY place colors are defined.
+ * The default Tailwind palette is removed (--color-*: initial), so components can
+ * only use these tokens. Lint also bans hex literals in components.
+ */
+@theme {
+  --color-*: initial;
+
+  /* Surfaces: dark slate, never pure black */
+  --color-canvas: #0e131a;
+  --color-surface: #151c25;
+  --color-raised: #1c2531;
+  --color-overlay: #222d3b;
+  --color-line: #2a3542;
+  --color-line-strong: #3b4858;
+
+  /* Text */
+  --color-fg: #e7edf3;
+  --color-fg-muted: #a3afbc;
+  --color-fg-subtle: #8593a2;
+  --color-fg-inverse: #0b0f14;
+
+  /* Accent: electric green */
+  --color-accent: #22c55e;
+  --color-accent-hover: #4ade80;
+  --color-accent-fg: #04210f;
+  --color-focus: #4ade80;
+
+  /* Status */
+  --color-danger: #f87171;
+  --color-warning: #fbbf24;
+  --color-info: #60a5fa;
+  --color-success: #22c55e;
+
+  /* The one 1–10 grade scale: red → amber → green. Used by every grade everywhere. */
+  --color-grade-1: #f2555a;
+  --color-grade-2: #f26b4f;
+  --color-grade-3: #f38446;
+  --color-grade-4: #f59e3a;
+  --color-grade-5: #f5b83a;
+  --color-grade-6: #e2c440;
+  --color-grade-7: #b8cf47;
+  --color-grade-8: #86cc4f;
+  --color-grade-9: #52c958;
+  --color-grade-10: #22c55e;
+
+  /* Type */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Motion: subtle and fast */
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  --animate-fade-in: fade-in 150ms ease-out;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-canvas text-fg font-sans antialiased;
+    /* Tabular numbers everywhere so stat columns align. */
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display font-semibold tracking-wide uppercase;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 35%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
