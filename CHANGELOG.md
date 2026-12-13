@@ -5,10 +5,42 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+## [0.4.0] - Phase 4: Big boards and watchlists
+
 ### Added
 
+- Big boards: drag-and-drop ranked lists of one sport's prospects with named tier
+  dividers. Rows reorder with mouse, touch or keyboard (with screen-reader announcements),
+  plus Move up/down buttons. Tiers can be added, renamed inline, moved and removed.
+- Each board row shows rank, grade, approved-report count and how far the board's rank
+  is from the consensus grade order (▲/▼).
+- Autosave with optimistic concurrency: every change saves the whole order with the version
+  it was based on. A stale save gets a 409, and the board rolls back and offers a reload.
+- Any GM, analyst or admin can edit any board. Only the owner, or the new admin-only
+  `boards:manage` permission, can delete one. Scouts and coaches see boards read-only.
+- Watchlists:
+  - a default list per user, behind a Watch button on every player profile, plus any number
+    of named lists
+  - lists are private, or shared read-only with all staff
+  - adds are atomic and idempotent
+- Watchlist pages show each player's grade, projected round and latest visible report.
+- Boards and watchlists API: `/api/boards` (list/search, create), `/api/boards/:id` (read,
+  save order, rename, delete), `/api/watchlists`, `/api/watchlists/:id` and
+  `/api/watchlists/:id/players`.
+- Pages: `/boards`, `/boards/:id`, `/watchlists` and `/watchlists/:id`, each with a
+  loading skeleton, an empty state and a 404 page.
+- Big Boards and Watchlists in the left nav, a "Your watchlist" card on the dashboard, and
+  board search in the ⌘K palette.
+- Seed: 4 boards (2 NFL, 2 NBA) with tiers, a default watchlist for each demo user, and
+  shared and private named lists.
+- ADR 0007 (board ordering, autosave and concurrency).
 - Live demo on Vercel (production deploys from `main`, data on MongoDB Atlas), linked from
   the README.
+
+### Changed
+
+- Added dependencies: `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`.
+- `errorMessage()` is now shared from the API client.
 
 ## [0.3.0] - Phase 3: Scouting reports
 

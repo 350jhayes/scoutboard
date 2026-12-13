@@ -65,6 +65,21 @@ Role string literals anywhere else are a lint error. Only gm/admin have `reports
 - `AuditLog` is append-only (the model refuses updates and deletes).
 - Overall and consensus grades are calculated server-side, never accepted from clients.
 
+## Boards and watchlists (Phase 4)
+
+- Limits and default tier names live only in `src/lib/boards/config.ts`.
+- A board is ONE ordered `rows` array of player and tier rows. Rank and tier are derived
+  (`src/lib/boards/rows.ts`, pure), never stored. Saves replace the whole order with the
+  `version` seen (409 when stale). The client autosaves one request at a time and rolls back
+  on failure.
+- Access lives only in `src/lib/boards/access.ts`. Any `boards:write` role edits any board.
+  Only the owner or `boards:manage` deletes. Others' private watchlists are 404s; shared
+  ones are read-only (403).
+- Watchlist adds and removes are atomic (`$push` with guards, `$pull`), with no versions.
+  `ensureDefaultWatchlist()` is the only way a default list is created.
+- dnd-kit's `DndContext` needs a stable `id` (SSR hydration). Keep keyboard dragging and
+  the Move up/down buttons working; E2E covers both.
+
 ## Design rules: "War Room"
 
 - Dark slate base, one accent (electric green). **All colors are tokens in `globals.css`.** The
