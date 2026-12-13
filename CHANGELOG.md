@@ -5,6 +5,11 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+### Added
+
+- Live demo on Vercel (production deploys from `main`, data on MongoDB Atlas), linked from
+  the README.
+
 ## [0.3.0] - Phase 3: Scouting reports
 
 ### Added

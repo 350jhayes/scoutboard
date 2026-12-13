@@ -9,8 +9,8 @@ players, write graded scouting reports and build big boards in one fast, keyboar
 
 ## Live demo
 
-_Coming after the deployment step._ One-click demo logins for every role are on the sign-in
-page. You can also sign in with `demo-<role>@scoutboard.dev` / `scoutboard-demo`
+**[scoutboard-three.vercel.app](https://scoutboard-three.vercel.app)**: one-click demo logins for
+every role are on the sign-in page. You can also sign in with `demo-<role>@scoutboard.dev` / `scoutboard-demo`
 (roles: `gm`, `scout`, `analyst`, `coach`, `admin`). All data is synthetic: names, schools, colors and stats are generated.
 
 <!-- Screenshots / GIF: Phase 5 -->
