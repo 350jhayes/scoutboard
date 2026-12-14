@@ -23,6 +23,8 @@ Every role keeps its own watchlists.
 All data is synthetic: names, schools, colors and stats are generated. The demo **resets
 every night at 08:00 UTC**, so feel free to approve, reorder and delete.
 
+![Finding a player with the command palette, then reordering a big board with the keyboard](docs/screenshots/demo.gif)
+
 | Dashboard                                              | Big board                                                |
 | ------------------------------------------------------ | -------------------------------------------------------- |
 | ![Dashboard](docs/screenshots/dashboard.png)           | ![Big board](docs/screenshots/big-board.png)             |

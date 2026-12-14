@@ -101,7 +101,8 @@ test("demo GIF", async ({ browser, baseURL }) => {
     await pause(1200);
     await page.keyboard.press("ControlOrMeta+k");
     await page.keyboard.type(topNfl.lastName, { delay: 90 });
-    await pause(600);
+    await expect(page.getByRole("option", { name: new RegExp(topNfl.lastName) })).toBeVisible();
+    await pause(900);
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: topNfl.lastName })).toBeVisible();
     await page.waitForLoadState("networkidle");

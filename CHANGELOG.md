@@ -28,6 +28,8 @@ All notable changes to this project are documented here. Format based on
 ### Changed
 
 - `pnpm seed` refuses to touch a non-local database unless `DEMO_MODE=true`.
+- The command palette shows "Searching…" until results arrive, instead of briefly showing
+  "No results." while a search was still waiting to run.
 - `pnpm test:e2e` runs only the E2E projects (Lighthouse and screenshots have their own
   scripts).
 
