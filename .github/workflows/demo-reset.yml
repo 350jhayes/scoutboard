@@ -39,4 +39,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The seed shares the app's env validation, which requires AUTH_SECRET even though
+      # seeding never signs a session. A random, single-use value satisfies it without
+      # storing another secret.
+      - name: Generate a throwaway AUTH_SECRET
+        run: echo "AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
       - run: pnpm seed
