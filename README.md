@@ -5,15 +5,31 @@
 **A draft war room for NFL and NBA front offices: scouts, analysts, coaches and GMs evaluate
 players, write graded scouting reports and build big boards in one fast, keyboard-friendly app.**
 
-> 🚧 Under active development. See the [roadmap](#roadmap) and [CHANGELOG](CHANGELOG.md).
-
 ## Live demo
 
 **[scoutboard-three.vercel.app](https://scoutboard-three.vercel.app)**: one-click demo logins for
-every role are on the sign-in page. You can also sign in with `demo-<role>@scoutboard.dev` / `scoutboard-demo`
-(roles: `gm`, `scout`, `analyst`, `coach`, `admin`). All data is synthetic: names, schools, colors and stats are generated.
+every role are on the sign-in page. Or sign in with the password `scoutboard-demo`:
 
-<!-- Screenshots / GIF: Phase 5 -->
+| Role            | Email                         | Can                                                                 |
+| --------------- | ----------------------------- | ------------------------------------------------------------------- |
+| General Manager | `demo-gm@scoutboard.dev`      | write reports, **approve and reject** them, edit players and boards |
+| Scout           | `demo-scout@scoutboard.dev`   | write and submit reports; view boards                               |
+| Analyst         | `demo-analyst@scoutboard.dev` | write reports, edit players and boards                              |
+| Coach           | `demo-coach@scoutboard.dev`   | view players, approved reports and boards                           |
+| Admin           | `demo-admin@scoutboard.dev`   | everything, plus user management                                    |
+
+Every role keeps its own watchlists.
+
+All data is synthetic: names, schools, colors and stats are generated. The demo **resets
+every night at 08:00 UTC**, so feel free to approve, reorder and delete.
+
+| Dashboard                                              | Big board                                                |
+| ------------------------------------------------------ | -------------------------------------------------------- |
+| ![Dashboard](docs/screenshots/dashboard.png)           | ![Big board](docs/screenshots/big-board.png)             |
+| **Player profile**                                     | **Scouting report**                                      |
+| ![Player profile](docs/screenshots/player-profile.png) | ![Scouting report](docs/screenshots/report.png)          |
+| **Players**                                            | **Command palette**                                      |
+| ![Players](docs/screenshots/players.png)               | ![Command palette](docs/screenshots/command-palette.png) |
 
 ## Features
 
@@ -38,7 +54,9 @@ every role are on the sign-in page. You can also sign in with `demo-<role>@scout
   grades
 - **Watchlists**: a one-click Watch button on every profile, named lists, and lists shared
   read-only with the whole staff
-- **Demo mode** with one-click logins per role
+- **Demo mode** with one-click logins per role, reset nightly
+- **Production-ready**: error tracking (Sentry, privacy-scrubbed), a Lighthouse budget in
+  CI, and automated accessibility checks
 
 ## Tech stack
 
@@ -70,7 +88,15 @@ flowchart LR
   W --> RL[(Rate-limit counters<br/>MongoDB TTL)]
   AUTH[Auth.js<br/>/api/auth/*] --> DB
   ROLES[[roles.ts<br/>permissions map]] -.-> P & W & RSC
+  W -.->|unexpected 500s| SEN[(Sentry)]
+  RSC -.->|render errors| SEN
+  GHA[GitHub Actions<br/>nightly 08:00 UTC] -->|pnpm seed| DB
 ```
+
+Every page request passes the proxy and then re-checks access on the server. Every API
+call goes through one wrapper. Business rules (permissions, report workflow, report
+visibility, board access) live in small pure modules that the API, the pages and the tests
+all share.
 
 ## Run it locally
 
@@ -84,6 +110,9 @@ pnpm dev                          # terminal 2: http://localhost:3000
 ```
 
 To use MongoDB Atlas instead, put your connection string in `MONGODB_URI` and run `pnpm seed`.
+Seeding replaces demo data, so it refuses any non-local database unless `DEMO_MODE=true`.
+
+Optional: set `NEXT_PUBLIC_SENTRY_DSN` to turn on error tracking (see `.env.example`).
 
 ## Testing
 
@@ -91,6 +120,8 @@ To use MongoDB Atlas instead, put your connection string in `MONGODB_URI` and ru
 pnpm check          # lint + typecheck + unit & integration tests
 pnpm test:coverage  # with coverage report (coverage/index.html)
 pnpm test:e2e       # Playwright: builds the app, starts a seeded DB, runs browser tests
+pnpm lighthouse     # Lighthouse budget on key pages (fails below 90)
+pnpm screenshots    # regenerates the README screenshots and GIF (GIF needs ffmpeg)
 ```
 
 - **Unit tests** cover business rules: the permission matrix, grade scale, env validation,
@@ -120,10 +151,43 @@ pnpm test:e2e       # Playwright: builds the app, starts a seeded DB, runs brows
 
 CI runs all of this on every pull request.
 
+### Lighthouse
+
+Desktop preset, production build, signed in as the demo GM. CI fails below 90 for
+performance or accessibility.
+
+| Page           | Performance | Accessibility | Best practices | SEO |
+| -------------- | ----------: | ------------: | -------------: | --: |
+| Sign in        |         100 |           100 |            100 | 100 |
+| Dashboard      |          99 |           100 |            100 | 100 |
+| Players        |          99 |           100 |            100 | 100 |
+| Player profile |          99 |           100 |            100 | 100 |
+| Big board      |          99 |           100 |            100 |  90 |
+
+The big board's SEO score is explained in [ADR 0008](docs/decisions/0008-demo-operations.md).
+
+## Operations
+
+- **Nightly reset**: [`demo-reset.yml`](.github/workflows/demo-reset.yml) reseeds the live
+  demo at 08:00 UTC (or on demand from the Actions tab) using the `DEMO_MONGODB_URI`
+  repository secret.
+- **Error tracking**: Sentry on the server, edge and browser, with 10% tracing. API errors
+  are reported only for unexpected 500s, tagged with the route and the user's id and role.
+  Bodies, cookies, headers and personal fields are stripped first.
+- **Deploys**: Vercel builds every push to `main`. Pull requests get preview deploys.
+
 ## Project docs
 
 - [CLAUDE.md](CLAUDE.md): rules and conventions for this codebase
 - [docs/decisions](docs/decisions): architecture decision records
+  1. [Shared API route wrapper](docs/decisions/0001-shared-api-route-wrapper.md)
+  2. [MongoDB](docs/decisions/0002-mongodb.md)
+  3. [Permissions](docs/decisions/0003-permissions.md)
+  4. [Player search and pagination](docs/decisions/0004-player-search-and-pagination.md)
+  5. [Report workflow state machine](docs/decisions/0005-report-workflow-state-machine.md)
+  6. [Audit log and transactions](docs/decisions/0006-audit-log-and-transactions.md)
+  7. [Board ordering and concurrency](docs/decisions/0007-board-ordering-and-concurrency.md)
+  8. [Demo operations: reset, error tracking, performance budgets](docs/decisions/0008-demo-operations.md)
 - [CHANGELOG.md](CHANGELOG.md)
 
 ## Roadmap
@@ -132,4 +196,4 @@ CI runs all of this on every pull request.
 2. ✅ Players: database, search and filters, profile pages
 3. ✅ Scouting reports: graded reports with an approval workflow and audit log
 4. ✅ Big boards and watchlists: drag-and-drop rankings with tiers, personal and shared lists
-5. Polish and launch: nightly demo reset, Sentry, Lighthouse, screenshots
+5. ✅ Polish and launch: nightly demo reset, Sentry, Lighthouse budget, screenshots

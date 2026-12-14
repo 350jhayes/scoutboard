@@ -9,7 +9,7 @@ Next.js 16 (App Router, Turbopack) · React 19 · TypeScript 6.0 strict (not 7.x
 and eslint-config-next require <6.1) · MongoDB + Mongoose 9 · Auth.js v5 (`next-auth@5` beta,
 Credentials + JWT sessions, no DB adapter) · Tailwind CSS v4 (tokens in `src/app/globals.css`) ·
 TanStack Query 5 · Zod 4 + React Hook Form · Recharts (D3 only if Recharts can't) · dnd-kit ·
-cmdk · Vitest 5 + mongodb-memory-server · Playwright + axe · Vercel · Sentry (Phase 5). pnpm.
+cmdk · Vitest 5 + mongodb-memory-server · Playwright + axe · Lighthouse · Vercel · Sentry. pnpm.
 
 **Ask before adding any dependency not listed here.**
 
@@ -21,6 +21,8 @@ pnpm dev           # app on :3000 (needs .env.local, see .env.example)
 pnpm seed          # seed demo users into MONGODB_URI
 pnpm check         # lint + typecheck + unit/integration tests
 pnpm test:e2e      # Playwright (starts its own DB on :27019 and app on :3100)
+pnpm lighthouse    # Lighthouse budget on key pages (same server as E2E)
+pnpm screenshots   # README screenshots + demo GIF (GIF needs ffmpeg)
 pnpm format        # prettier
 ```
 
@@ -79,6 +81,18 @@ Role string literals anywhere else are a lint error. Only gm/admin have `reports
   `ensureDefaultWatchlist()` is the only way a default list is created.
 - dnd-kit's `DndContext` needs a stable `id` (SSR hydration). Keep keyboard dragging and
   the Move up/down buttons working; E2E covers both.
+
+## Operations (Phase 5)
+
+- Error tracking lives in `src/lib/observability.ts` (Sentry; off without
+  `NEXT_PUBLIC_SENTRY_DSN`). Only unexpected 500s are reported (`withApi` does it), never
+  4xx. Events carry a user id and role only: never emails, names, bodies, cookies or headers.
+- `pnpm seed` refuses non-local databases unless `DEMO_MODE=true` (`src/lib/seed/guard.ts`).
+  The live demo is reseeded nightly by `.github/workflows/demo-reset.yml`, so keep the seed
+  deterministic.
+- `pnpm lighthouse` (CI-gated: performance and accessibility >= 90) and `pnpm screenshots`
+  are their own Playwright projects (`e2e/*.audit.ts`, `e2e/*.capture.ts`), not part of
+  `test:e2e`. Re-run `pnpm screenshots` when the UI changes visibly.
 
 ## Design rules: "War Room"
 
