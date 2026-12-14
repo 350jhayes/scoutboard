@@ -18,7 +18,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project=setup --project=desktop --project=tablet",
+    "lighthouse": "playwright test --project=lighthouse",
     "seed": "tsx scripts/seed.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "db:local": "tsx scripts/local-db.ts"
