@@ -84,5 +84,9 @@ test("key pages meet the Lighthouse budget", async ({ page, baseURL }) => {
   }
 
   writeFileSync(path.join(OUT_DIR, "summary.json"), `${JSON.stringify(summary, null, 2)}\n`);
-  console.table(summary.map(({ page: name, scores }) => ({ page: name, ...scores })));
+  const rows = summary.map(
+    ({ page: name, scores }) =>
+      `${name.padEnd(16)} ${CATEGORIES.map((c) => `${c} ${scores[c]}`).join("  ")}`,
+  );
+  console.info(`Lighthouse scores:\n${rows.join("\n")}`);
 });
