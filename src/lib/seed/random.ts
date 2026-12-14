@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { Types } from "mongoose";
+
 /**
  * Seeded pseudo-random numbers (mulberry32). The same seed always produces the same demo
  * data, so nightly resets, screenshots and tests are stable.
@@ -34,4 +37,9 @@ export function createRandom(seed: number): Random {
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+/** A deterministic ObjectId from a key, so re-seeding gives every document the same id. */
+export function stableId(key: string): Types.ObjectId {
+  return new Types.ObjectId(createHash("sha1").update(key).digest("hex").slice(0, 24));
 }

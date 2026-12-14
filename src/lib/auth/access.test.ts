@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decideAccess, safeCallbackUrl } from "@/lib/auth/access";
-import { ROLES } from "@/lib/auth/roles";
+import { ROLE_VALUES, ROLES } from "@/lib/auth/roles";
 
 describe("decideAccess", () => {
   it("sends signed-out users to sign-in with a callback URL", () => {
@@ -46,6 +46,14 @@ describe("decideAccess", () => {
       type: "redirect",
       to: "/dashboard",
     });
+  });
+
+  it("opens big boards and watchlists to every role (editing is checked by the API)", () => {
+    for (const role of ROLE_VALUES) {
+      expect(decideAccess("/boards", role), role).toEqual({ type: "allow" });
+      expect(decideAccess("/boards/abc", role), role).toEqual({ type: "allow" });
+      expect(decideAccess("/watchlists/abc", role), role).toEqual({ type: "allow" });
+    }
   });
 
   it("keeps report writing to roles that can create reports", () => {

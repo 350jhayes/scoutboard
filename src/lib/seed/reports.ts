@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { Types } from "mongoose";
 import { AUDIT_ACTIONS, AUDIT_TARGETS, type AuditAction } from "@/lib/audit/actions";
 import { type Role } from "@/lib/auth/roles";
@@ -21,7 +20,7 @@ import {
   SKILL_PHRASES,
 } from "@/lib/seed/report-catalog";
 import type { SeedPlayer } from "@/lib/seed/players";
-import { clamp, createRandom, type Random } from "@/lib/seed/random";
+import { clamp, createRandom, stableId, type Random } from "@/lib/seed/random";
 import { SPORTS } from "@/lib/sport";
 import { AuditLog } from "@/models/AuditLog";
 import { Player } from "@/models/Player";
@@ -40,7 +39,10 @@ export const REPORT_SEED = 4040;
 /** Seeded authors and reviewers, resolved to users by seedReports(). */
 export const SEED_AUTHORS = ["demoScout", "demoAnalyst", "staffScoutA", "staffScoutB"] as const;
 export const SEED_REVIEWERS = ["demoGm", "demoAdmin"] as const;
-export type SeedUserKey = (typeof SEED_AUTHORS)[number] | (typeof SEED_REVIEWERS)[number];
+/** Every seeded user by key: report authors and reviewers, plus the demo coach (who only
+ * owns watchlists). */
+export type SeedUserKey =
+  (typeof SEED_AUTHORS)[number] | (typeof SEED_REVIEWERS)[number] | "demoCoach";
 
 type Scenario = "draft" | "pending" | "resubmitted" | "approved" | "rejected";
 
@@ -116,10 +118,6 @@ export type SeedReportData = {
   /** Final consensus grade for every player that has an approved report. */
   grades: Map<string, number>;
 };
-
-function stableId(key: string): Types.ObjectId {
-  return new Types.ObjectId(createHash("sha1").update(key).digest("hex").slice(0, 24));
-}
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

@@ -10,9 +10,11 @@ import {
 import { LeftRail } from "@/components/layout/LeftRail";
 import { TopBar } from "@/components/layout/TopBar";
 import { navItemsFor } from "@/components/layout/nav";
+import { useBoardSearch } from "@/components/layout/useBoardSearch";
 import { usePlayerSearch } from "@/components/layout/usePlayerSearch";
 import { useReportSearch } from "@/components/layout/useReportSearch";
 import { signOutAction } from "@/lib/auth/actions";
+import { PERMISSIONS, can } from "@/lib/auth/roles";
 import type { SessionUser } from "@/lib/auth/users";
 import { RAIL_COOKIE, setPreferenceCookie } from "@/lib/cookies";
 import { SPORT_COOKIE, SPORT_LABELS, SPORT_VALUES, type Sport } from "@/lib/sport";
@@ -37,6 +39,10 @@ export function AppShell({
   const [paletteQuery, setPaletteQuery] = useState("");
   const playerResults = usePlayerSearch(paletteQuery, paletteOpen);
   const reportResults = useReportSearch(paletteQuery, paletteOpen);
+  const boardResults = useBoardSearch(
+    paletteQuery,
+    paletteOpen && can(user.role, PERMISSIONS.BOARDS_READ),
+  );
   const navItems = useMemo(() => navItemsFor(user.role), [user.role]);
 
   const togglePalette = useCallback(() => setPaletteOpen((o) => !o), []);
@@ -114,7 +120,7 @@ export function AppShell({
         commands={commands}
         query={paletteQuery}
         onQueryChange={setPaletteQuery}
-        results={[playerResults, reportResults]}
+        results={[playerResults, reportResults, boardResults]}
       />
     </div>
   );

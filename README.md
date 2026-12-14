@@ -33,8 +33,12 @@ every role are on the sign-in page. You can also sign in with `demo-<role>@scout
   revise and resubmit. Only GMs and admins approve, never their own reports. Every change is
   kept as a revision, every review is in an append-only audit log, and approvals update the
   player's consensus grade, all in one database transaction.
+- **Big boards**: drag-and-drop ranked lists with named tiers (mouse, touch or keyboard),
+  autosaved with conflict detection, showing where each board disagrees with the consensus
+  grades
+- **Watchlists**: a one-click Watch button on every profile, named lists, and lists shared
+  read-only with the whole staff
 - **Demo mode** with one-click logins per role
-- _Coming next:_ drag-and-drop big boards and watchlists
 
 ## Tech stack
 
@@ -58,7 +62,9 @@ flowchart LR
   B -->|fetch /api/*| W[withApi wrapper<br/>auth → permission → rate limit → Zod → try/catch]
   W --> H[Route handler]
   H --> S[Report service<br/>workflow rules + one transaction:<br/>report · revision · audit · consensus]
+  H --> BS[Board & watchlist services<br/>access rules · versioned saves · atomic adds]
   S --> DB
+  BS --> DB
   RSC --> DB[(MongoDB)]
   H --> DB
   W --> RL[(Rate-limit counters<br/>MongoDB TTL)]
@@ -91,20 +97,26 @@ pnpm test:e2e       # Playwright: builds the app, starts a seeded DB, runs brows
   password hashing, URL filter parsing, formatting and the synthetic data generator (realistic
   ranges, deterministic output).
 - **Unit tests** also cover the report workflow state machine (every role × action ×
-  state), weighted and consensus grade math, visibility rules and revision diffs.
+  state), weighted and consensus grade math, visibility rules, revision diffs, and board
+  row logic (moves, derived ranks and tiers, validation) and board/watchlist access rules.
 - **Integration tests** run the real API routes against an in-memory MongoDB replica set
   with real encrypted session cookies. They prove that a scout gets `403` when trying to
   approve a report, that a GM can't approve their own, that drafts are invisible to everyone
   but the author, that stale edits get `409`, that every approval and rejection is audited,
-  and that if the audit write fails the whole approval rolls back. Another test imports every
-  API route and fails if any handler skips the `withApi` wrapper.
+  and that if the audit write fails the whole approval rolls back. Board tests prove scouts
+  and coaches can't edit, that a stale save gets `409` without losing the newer order, that
+  players from the other sport are rejected and that only owners and admins delete.
+  Watchlist tests prove private lists are invisible even to admins and shared ones are
+  read-only. Another test imports every API route and fails if any handler skips the
+  `withApi` wrapper.
 - **Query tests** check filters, prefix search, sorting (missing values last), gap-free
   pagination, and use MongoDB `explain()` to prove searches hit an index.
 - **Proxy tests** prove `/admin` and every app page are protected.
 - **E2E tests** drive the real production build in Chromium: demo logins, role restrictions,
   the command palette, the full report flow (scout writes and submits → GM approves → shown as
-  approved; reject → revise → resubmit), and automated WCAG checks (axe) at desktop and
-  tablet widths.
+  approved; reject → revise → resubmit), keyboard drag and drop on a big board that
+  persists after reload, tier editing, the conflict banner, watching a player, and automated
+  WCAG checks (axe) at desktop and tablet widths.
 
 CI runs all of this on every pull request.
 
@@ -119,5 +131,5 @@ CI runs all of this on every pull request.
 1. ✅ Foundation: auth, roles, API wrapper, design system, CI
 2. ✅ Players: database, search and filters, profile pages
 3. ✅ Scouting reports: graded reports with an approval workflow and audit log
-4. Big boards and watchlists
+4. ✅ Big boards and watchlists: drag-and-drop rankings with tiers, personal and shared lists
 5. Polish and launch: nightly demo reset, Sentry, Lighthouse, screenshots

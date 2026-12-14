@@ -1,6 +1,13 @@
 import type { Route } from "next";
 import { PERMISSIONS, can, type Permission, type Role } from "@/lib/auth/roles";
-import { IconDashboard, IconPlayers, IconReports, IconUsers } from "@/components/ui/icons";
+import {
+  IconBoards,
+  IconDashboard,
+  IconPlayers,
+  IconReports,
+  IconUsers,
+  IconWatchlist,
+} from "@/components/ui/icons";
 
 export type NavItem = {
   href: Route;
@@ -10,7 +17,6 @@ export type NavItem = {
   section: "main" | "management";
 };
 
-/** Later phases add Boards and Watchlists here. */
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: IconDashboard, section: "main" },
   {
@@ -25,6 +31,20 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Reports",
     icon: IconReports,
     permission: PERMISSIONS.REPORTS_READ_APPROVED,
+    section: "main",
+  },
+  {
+    href: "/boards",
+    label: "Big Boards",
+    icon: IconBoards,
+    permission: PERMISSIONS.BOARDS_READ,
+    section: "main",
+  },
+  {
+    href: "/watchlists",
+    label: "Watchlists",
+    icon: IconWatchlist,
+    permission: PERMISSIONS.WATCHLISTS_MANAGE,
     section: "main",
   },
   {

@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { PageHeader } from "@/app/(app)/PageHeader";
 import { ReportMiniTable } from "@/components/reports/ReportMiniTable";
+import { ReportStatusBadge } from "@/components/reports/ReportStatusBadge";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -10,6 +11,8 @@ import { GradeChip } from "@/components/ui/GradeChip";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { PERMISSIONS, ROLE_LABELS, can, permissionsFor } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
+import { getWatchlist } from "@/lib/boards/queries";
+import { ensureDefaultWatchlist } from "@/lib/boards/service";
 import { CONSENSUS_PRECISION, GRADE_MAX, GRADE_MIN, gradeTier } from "@/lib/grades";
 import { toFilters } from "@/lib/players/filters";
 import { formatRound, fullName } from "@/lib/players/format";
@@ -25,7 +28,8 @@ export default async function DashboardPage() {
   const sport = parseSport(cookieStore.get(SPORT_COOKIE)?.value);
   const reviewer = can(user.role, PERMISSIONS.REPORTS_REVIEW);
   const author = can(user.role, PERMISSIONS.REPORTS_CREATE);
-  const [top, queue, queueCount, open, approved] = await Promise.all([
+  const watcher = can(user.role, PERMISSIONS.WATCHLISTS_MANAGE);
+  const [top, queue, queueCount, open, approved, watchlist] = await Promise.all([
     can(user.role, PERMISSIONS.PLAYERS_READ)
       ? listPlayers(toFilters({}, sport), 8).then((r) => r.items)
       : [],
@@ -33,7 +37,12 @@ export default async function DashboardPage() {
     reviewer ? countReviewQueue(user, sport) : 0,
     !reviewer && author ? listMyOpenReports(user) : null,
     listReports(user, toReportFilters({ status: "approved" }, sport), 6),
+    watcher ? ensureDefaultWatchlist(user).then((id) => getWatchlist(user, id)) : null,
   ]);
+  const watched = (watchlist?.players ?? [])
+    .filter((p) => p.sport === sport)
+    .sort((a, b) => (b.grade ?? 0) - (a.grade ?? 0))
+    .slice(0, 6);
   const grades = Array.from({ length: GRADE_MAX - GRADE_MIN + 1 }, (_, i) => GRADE_MAX - i);
 
   return (
@@ -177,15 +186,67 @@ export default async function DashboardPage() {
           </CardBody>
         </Card>
 
-        <Card className="lg:col-span-2">
-          <CardHeader title="Watchlist" description="Players you're tracking" />
-          <CardBody>
-            <EmptyState
-              title="Watchlist is empty"
-              description="Add players from their profile to follow them here."
+        {watchlist && (
+          <Card className="lg:col-span-2">
+            <CardHeader
+              title="Your watchlist"
+              description={`${SPORT_LABELS[sport]} players you're tracking`}
+              actions={
+                <Link
+                  href={`/watchlists/${watchlist.id}` as Route}
+                  className="text-xs text-fg-muted hover:text-fg"
+                >
+                  Open watchlist →
+                </Link>
+              }
             />
-          </CardBody>
-        </Card>
+            {watched.length === 0 ? (
+              <CardBody>
+                <EmptyState
+                  title="Watchlist is empty"
+                  description={`Use Watch on any ${SPORT_LABELS[sport]} player's profile to follow them here.`}
+                />
+              </CardBody>
+            ) : (
+              <Table>
+                <caption className="sr-only">Your watchlist</caption>
+                <THead>
+                  <tr>
+                    <Th>Player</Th>
+                    <Th>Pos</Th>
+                    <Th>Latest report</Th>
+                    <Th align="right">Grade</Th>
+                  </tr>
+                </THead>
+                <TBody>
+                  {watched.map((p) => (
+                    <Tr key={p.id}>
+                      <Td>
+                        <Link
+                          href={`/players/${p.id}`}
+                          className="font-medium text-fg hover:text-accent"
+                        >
+                          {fullName(p)}
+                        </Link>
+                      </Td>
+                      <Td className="text-fg-muted">{p.position}</Td>
+                      <Td>
+                        {p.latestReport ? (
+                          <ReportStatusBadge status={p.latestReport.status} />
+                        ) : (
+                          <span className="text-fg-subtle">–</span>
+                        )}
+                      </Td>
+                      <Td align="right">
+                        <GradeChip value={p.grade} precision={CONSENSUS_PRECISION} />
+                      </Td>
+                    </Tr>
+                  ))}
+                </TBody>
+              </Table>
+            )}
+          </Card>
+        )}
 
         <Card>
           <CardHeader title="Grade scale" description="One 1–10 scale across the app" />

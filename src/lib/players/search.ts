@@ -20,7 +20,7 @@ export function buildSearchTokens(parts: string[]): string[] {
   return [...new Set(parts.flatMap(tokenize))];
 }
 
-function escapeRegex(value: string): string {
+export function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 

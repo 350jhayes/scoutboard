@@ -25,6 +25,12 @@ export class ApiClientError extends Error {
   }
 }
 
+/** A user-facing message for any error thrown by apiGet/apiSend. */
+export function errorMessage(err: unknown): string {
+  if (err instanceof ApiClientError) return [err.message, ...err.formErrors].join(" ");
+  return "Something went wrong. Please try again.";
+}
+
 /** Typed GET for our own API: unwraps { data } or throws ApiClientError. */
 export async function apiGet<T>(url: string, init?: RequestInit): Promise<T> {
   return request<T>(url, init);
