@@ -35,6 +35,20 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
     {
+      // Lighthouse budgets (`pnpm lighthouse`): e2e/lighthouse.audit.ts. Not part of test:e2e.
+      name: "lighthouse",
+      dependencies: ["setup"],
+      testMatch: /\.audit\.ts$/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // README screenshots and demo GIF (`pnpm screenshots`): e2e/media.capture.ts.
+      name: "media",
+      dependencies: ["setup"],
+      testMatch: /\.capture\.ts$/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       name: "tablet",
       dependencies: ["setup"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 820, height: 1180 } },

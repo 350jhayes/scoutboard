@@ -11,6 +11,7 @@ import {
 import { can, type Permission } from "@/lib/auth/roles";
 import { readSessionClaims } from "@/lib/auth/token";
 import { resolveActiveUser, type SessionUser } from "@/lib/auth/users";
+import { reportApiError } from "@/lib/observability";
 
 /**
  * withApi: the one wrapper every route in src/app/api uses (Auth.js's own handler is the
@@ -109,6 +110,7 @@ function toApiError(error: unknown): ApiError {
     return new ApiError("CONFLICT", "A record with these values already exists");
   }
   // Unknown failure: log the real error server-side, never leak it to the client.
+  // (withApi also reports it to error tracking.)
   console.error("[api] unhandled error", error);
   return new ApiError("INTERNAL_ERROR", "Something went wrong. Please try again.");
 }
@@ -123,9 +125,9 @@ export function withApi<
   handler: (ctx: ApiContext<A, Infer<B>, Infer<Q>, Infer<P>>) => Promise<unknown>,
 ): ApiHandler {
   const route = async (req: NextRequest, routeCtx: RouteContext): Promise<Response> => {
+    let user: SessionUser | null = null;
     try {
       // 1. Authentication
-      let user: SessionUser | null = null;
       if (options.access !== "public") {
         const claims = await readSessionClaims(req);
         user = claims ? await resolveActiveUser(claims.id) : null;
@@ -172,7 +174,16 @@ export function withApi<
       if (user) response.headers.set("Cache-Control", "private, no-store");
       return response;
     } catch (error) {
-      return errorResponse(toApiError(error));
+      const apiError = toApiError(error);
+      // Expected failures (4xx) are the API working as designed; only bugs are reported.
+      if (apiError.code === "INTERNAL_ERROR") {
+        reportApiError(error, {
+          method: req.method,
+          pathname: req.nextUrl.pathname,
+          user: user && { id: user.id, role: user.role },
+        });
+      }
+      return errorResponse(apiError);
     }
   };
   return Object.assign(route, { [WITH_API]: options.access });

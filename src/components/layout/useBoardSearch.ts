@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { PaletteResultGroup } from "@/components/ui/CommandPalette";
 import { apiGet } from "@/lib/api/client";
 import type { BoardSummary } from "@/lib/boards/queries";
+import { isSearchPending } from "@/lib/hooks/searchPending";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { SPORT_LABELS } from "@/lib/sport";
 
@@ -14,7 +15,8 @@ const MIN_QUERY_LENGTH = 2;
 /** Big boards matching the palette query by name, via GET /api/boards?q=. */
 export function useBoardSearch(query: string, enabled: boolean): PaletteResultGroup {
   const router = useRouter();
-  const term = useDebouncedValue(query.trim(), 200);
+  const typed = query.trim();
+  const term = useDebouncedValue(typed, 200);
   const active = enabled && term.length >= MIN_QUERY_LENGTH;
 
   const { data, isFetching, isError } = useQuery({
@@ -28,7 +30,13 @@ export function useBoardSearch(query: string, enabled: boolean): PaletteResultGr
 
   return {
     heading: "Boards",
-    loading: active && isFetching && !data,
+    loading: isSearchPending({
+      query: typed,
+      term,
+      enabled,
+      isFetching,
+      minLength: MIN_QUERY_LENGTH,
+    }),
     error: active && isError,
     items: active
       ? (data ?? []).map((b) => ({

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { PaletteResultGroup } from "@/components/ui/CommandPalette";
 import { apiGet } from "@/lib/api/client";
 import { CONSENSUS_PRECISION, formatGrade } from "@/lib/grades";
+import { isSearchPending } from "@/lib/hooks/searchPending";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import type { ReportSearchResult } from "@/lib/reports/queries";
 import { REPORT_STATUS_LABELS } from "@/lib/reports/status";
@@ -16,7 +17,8 @@ const MIN_QUERY_LENGTH = 2;
 /** Live report results for the command palette, via GET /api/reports/search. */
 export function useReportSearch(query: string, enabled: boolean): PaletteResultGroup {
   const router = useRouter();
-  const term = useDebouncedValue(query.trim(), 200);
+  const typed = query.trim();
+  const term = useDebouncedValue(typed, 200);
   const active = enabled && term.length >= MIN_QUERY_LENGTH;
 
   const { data, isFetching, isError } = useQuery({
@@ -32,7 +34,13 @@ export function useReportSearch(query: string, enabled: boolean): PaletteResultG
 
   return {
     heading: "Reports",
-    loading: active && isFetching && !data,
+    loading: isSearchPending({
+      query: typed,
+      term,
+      enabled,
+      isFetching,
+      minLength: MIN_QUERY_LENGTH,
+    }),
     error: active && isError,
     items: active
       ? (data ?? []).map((r) => ({

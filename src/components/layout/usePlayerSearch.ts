@@ -7,6 +7,7 @@ import { apiGet } from "@/lib/api/client";
 import { CONSENSUS_PRECISION, formatGrade } from "@/lib/grades";
 import { fullName } from "@/lib/players/format";
 import type { PlayerSearchResult } from "@/lib/players/queries";
+import { isSearchPending } from "@/lib/hooks/searchPending";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { SPORT_LABELS } from "@/lib/sport";
 
@@ -15,7 +16,8 @@ const MIN_QUERY_LENGTH = 2;
 /** Live player results for the command palette, via GET /api/players/search. */
 export function usePlayerSearch(query: string, enabled: boolean): PaletteResultGroup {
   const router = useRouter();
-  const term = useDebouncedValue(query.trim(), 200);
+  const typed = query.trim();
+  const term = useDebouncedValue(typed, 200);
   const active = enabled && term.length >= MIN_QUERY_LENGTH;
 
   const { data, isFetching, isError } = useQuery({
@@ -31,7 +33,13 @@ export function usePlayerSearch(query: string, enabled: boolean): PaletteResultG
 
   return {
     heading: "Players",
-    loading: active && isFetching && !data,
+    loading: isSearchPending({
+      query: typed,
+      term,
+      enabled,
+      isFetching,
+      minLength: MIN_QUERY_LENGTH,
+    }),
     error: active && isError,
     items: active
       ? (data ?? []).map((p) => ({

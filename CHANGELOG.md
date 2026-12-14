@@ -5,6 +5,34 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+## [1.0.0] - Phase 5: Launch
+
+### Added
+
+- Nightly demo reset: a scheduled GitHub Actions workflow (08:00 UTC, also runnable by
+  hand) reseeds the live demo from the `DEMO_MONGODB_URI` secret. The sign-in page says the
+  demo resets nightly.
+- Error tracking with Sentry (server, edge and browser; 10% tracing; no session replay). It
+  is off unless `NEXT_PUBLIC_SENTRY_DSN` is set.
+  - The API reports only unexpected 500s, tagged with the route pattern and the user's id
+    and role.
+  - Request bodies, cookies, headers and personal fields are stripped before sending.
+  - Source maps upload only when `SENTRY_AUTH_TOKEN` is set.
+- Lighthouse budget: `pnpm lighthouse` audits five key pages against the production build
+  and fails below 90 for performance or accessibility. It runs as a CI job with HTML reports
+  as artifacts.
+- `pnpm screenshots` captures the README screenshots and demo GIF from the seeded demo.
+- ADR 0008 (demo operations). Final README with screenshots, demo GIF, Lighthouse scores
+  and architecture diagram.
+
+### Changed
+
+- `pnpm seed` refuses to touch a non-local database unless `DEMO_MODE=true`.
+- The command palette shows "Searching…" until results arrive, instead of briefly showing
+  "No results." while a search was still waiting to run.
+- `pnpm test:e2e` runs only the E2E projects (Lighthouse and screenshots have their own
+  scripts).
+
 ## [0.4.0] - Phase 4: Big boards and watchlists
 
 ### Added
