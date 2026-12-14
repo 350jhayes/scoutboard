@@ -18,6 +18,8 @@ const envSchema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((v) => v === "true"),
+  // Error tracking (optional). Unset: Sentry is off. See src/lib/observability.ts.
+  NEXT_PUBLIC_SENTRY_DSN: z.url("NEXT_PUBLIC_SENTRY_DSN must be a URL").optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

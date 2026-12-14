@@ -11,6 +11,18 @@ import { User } from "@/models/User";
 import { clearTestDb, startTestDb, stopTestDb } from "../../../tests/helpers/db";
 import { makeRequest, sessionCookie } from "../../../tests/helpers/session";
 
+// Error tracking is mocked: these tests check what withApi reports, not Sentry itself.
+const sentry = vi.hoisted(() => ({
+  captureException: vi.fn(),
+  setTag: vi.fn(),
+  setUser: vi.fn(),
+}));
+vi.mock("@sentry/nextjs", () => ({
+  captureException: sentry.captureException,
+  withScope: (fn: (scope: unknown) => void) =>
+    fn({ setTag: sentry.setTag, setUser: sentry.setUser }),
+}));
+
 const noParams: RouteContext = { params: Promise.resolve({}) };
 
 async function createUser(role: Role, overrides: Partial<{ active: boolean }> = {}) {
@@ -31,7 +43,10 @@ async function cookieFor(role: Role, overrides?: Partial<{ active: boolean }>) {
 
 beforeAll(startTestDb);
 afterAll(stopTestDb);
-beforeEach(clearTestDb);
+beforeEach(async () => {
+  vi.clearAllMocks();
+  await clearTestDb();
+});
 
 // A stand-in for Phase 3's approve route: same wrapper, same permission.
 const approveReport = withApi(
@@ -209,6 +224,35 @@ describe("withApi: errors", () => {
     });
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
+  });
+
+  it("reports unexpected errors to error tracking with the route and user, not PII", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const boom = new Error("boom");
+    const route = withApi({ access: "authenticated" }, async () => {
+      throw boom;
+    });
+    const { user, cookie } = await cookieFor(ROLES.SCOUT);
+    const res = await route(
+      makeRequest("/api/reports/64b7f0c2a1b2c3d4e5f60718/approve", { cookie }),
+      noParams,
+    );
+    expect(res.status).toBe(500);
+    expect(sentry.captureException).toHaveBeenCalledWith(boom);
+    expect(sentry.setTag).toHaveBeenCalledWith("api.route", "/api/reports/:id/approve");
+    expect(sentry.setTag).toHaveBeenCalledWith("user.role", ROLES.SCOUT);
+    expect(sentry.setUser).toHaveBeenCalledWith({ id: user.id });
+    vi.mocked(console.error).mockRestore();
+  });
+
+  it("does not report expected failures (4xx)", async () => {
+    const route = withApi({ access: { permission: PERMISSIONS.REPORTS_REVIEW } }, async () => ({
+      ok: true,
+    }));
+    const { cookie } = await cookieFor(ROLES.SCOUT);
+    expect((await route(makeRequest("/api/x", { cookie }), noParams)).status).toBe(403);
+    expect((await route(makeRequest("/api/x"), noParams)).status).toBe(401);
+    expect(sentry.captureException).not.toHaveBeenCalled();
   });
 
   it("maps MongoDB duplicate keys to 409 CONFLICT", async () => {
