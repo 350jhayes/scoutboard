@@ -28,6 +28,11 @@ export default async function SignInPage({
           Scouting and draft management for NFL and NBA front offices.
         </p>
         <SignInClient callbackUrl={safeCallbackUrl(callbackUrl)} demoRoles={demoRoles} />
+        {demoRoles.length > 0 && (
+          <p className="mt-6 text-center text-xs text-fg-subtle">
+            Demo data is synthetic and resets nightly at 08:00 UTC.
+          </p>
+        )}
       </div>
     </main>
   );

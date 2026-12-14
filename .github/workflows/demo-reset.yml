@@ -1,0 +1,42 @@
+name: Demo reset
+
+# Restores the live demo to its seeded state every night, so visitors always find the same
+# boards, reports and watchlists. Run it by hand from the Actions tab too ("Run workflow").
+on:
+  schedule:
+    - cron: "0 8 * * *" # 08:00 UTC
+  workflow_dispatch:
+
+# Never run two resets against the same database at once.
+concurrency:
+  group: demo-reset
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  reset:
+    name: Reseed the demo database
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The demo Atlas connection string (repository secret). DEMO_MODE=true is what lets
+      # `pnpm seed` touch a non-local database (src/lib/seed/guard.ts).
+      MONGODB_URI: ${{ secrets.DEMO_MONGODB_URI }}
+      DEMO_MODE: "true"
+    steps:
+      - name: Check the secret is configured
+        run: |
+          if [ -z "$MONGODB_URI" ]; then
+            echo "::error::Add the DEMO_MONGODB_URI repository secret (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm seed
