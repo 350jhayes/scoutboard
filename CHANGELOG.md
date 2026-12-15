@@ -5,6 +5,23 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+## [1.2.0] - Phase 6b: Live board collaboration
+
+### Added
+
+- Live big boards (Ably). The board header shows "Live" and who else has the board open.
+- When someone saves, every other open copy loads the new order as soon as it's idle (never
+  mid-drag, mid-save or with a dialog open).
+  - The changed rows are highlighted.
+  - A polite live region says what happened, e.g. "Sam Ortiz moved Eli Ruiz to #2".
+  - Renames refresh the page header. Deleting a board shows a banner and stops editing.
+- `GET /api/realtime/token`: short-lived Ably tokens bound to the signed-in user, which can
+  only listen and join presence on board channels. Only the server publishes.
+- Events carry only the board id, version and who changed it. Pages re-fetch the board
+  through the API, so access rules still apply.
+- Off without `ABLY_API_KEY`: nothing connects and the library is never downloaded.
+- ADR 0010, and a two-browser E2E test that runs when `E2E_ABLY_API_KEY` is set.
+
 ## [1.1.0] - Phase 6a: AI scouting summaries
 
 ### Added
