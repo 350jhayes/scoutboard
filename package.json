@@ -33,6 +33,7 @@
     "@hookform/resolvers": "7.0.13",
     "@sentry/nextjs": "11.27.0",
     "@tanstack/react-query": "5.108.7",
+    "ably": "2.30.0",
     "cmdk": "1.1.1",
     "mongoose": "9.13.4",
     "next": "16.5.1",

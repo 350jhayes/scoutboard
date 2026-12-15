@@ -22,6 +22,12 @@ const envSchema = z.object({
   NEXT_PUBLIC_SENTRY_DSN: z.url("NEXT_PUBLIC_SENTRY_DSN must be a URL").optional(),
   // AI scouting summaries (optional). Unset: the feature is hidden. See src/lib/ai/.
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
+  // Live board collaboration (optional). Unset: boards work as before, without live
+  // updates or presence. See src/lib/realtime/.
+  ABLY_API_KEY: z
+    .string()
+    .regex(/^[^.:\s]+\.[^.:\s]+:\S+$/, "ABLY_API_KEY must look like appId.keyId:secret")
+    .optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
