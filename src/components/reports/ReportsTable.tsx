@@ -62,8 +62,11 @@ export function ReportsTable({
         showPlayer ? (
           <ReportStatusBadge status={r.status} />
         ) : (
-          <Link href={`/reports/${r.id}`} aria-label={`Open report by ${r.authorName}`}>
+          // The visible status starts the accessible name (voice control users say what they
+          // see); the author is added for screen readers.
+          <Link href={`/reports/${r.id}`}>
             <ReportStatusBadge status={r.status} />
+            <span className="sr-only">, report by {r.authorName}</span>
           </Link>
         ),
     },
