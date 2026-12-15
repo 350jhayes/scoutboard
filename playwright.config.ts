@@ -13,6 +13,9 @@ const appEnv = {
   AUTH_SECRET: process.env.AUTH_SECRET ?? "e2e-secret-e2e-secret-e2e-secret-0123456",
   AUTH_URL: baseURL,
   DEMO_MODE: "true",
+  // Turns the AI briefing on. Not a real key: specs answer the generate request in the
+  // browser, and anything that slipped through would fail authentication, costing nothing.
+  ANTHROPIC_API_KEY: "e2e-placeholder-not-a-real-key",
 };
 
 export default defineConfig({

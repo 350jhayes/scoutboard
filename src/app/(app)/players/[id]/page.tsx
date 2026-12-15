@@ -5,6 +5,7 @@ import { cache } from "react";
 import { PlayerHeader } from "@/app/(app)/players/[id]/PlayerHeader";
 import { PlayerTabsClient } from "@/app/(app)/players/[id]/PlayerTabsClient";
 import { parsePlayerTab } from "@/app/(app)/players/[id]/tabs";
+import { getSummaryState } from "@/lib/ai/service";
 import { PERMISSIONS, can } from "@/lib/auth/roles";
 import { requirePermission } from "@/lib/auth/session";
 import { getWatchMembership } from "@/lib/boards/queries";
@@ -31,12 +32,15 @@ export default async function PlayerPage({ params, searchParams }: Props) {
   const user = await requirePermission(PERMISSIONS.PLAYERS_READ);
   const [{ id }, { tab }] = await Promise.all([params, searchParams]);
   const canWatch = can(user.role, PERMISSIONS.WATCHLISTS_MANAGE);
-  const [player, reports, history, watchlists] = await Promise.all([
+  const canReadApproved = can(user.role, PERMISSIONS.REPORTS_READ_APPROVED);
+  const [player, reports, history, watchlists, aiSummary] = await Promise.all([
     loadPlayer(id),
     listPlayerReports(user, id),
     getPlayerHistory(user, id),
     // The default list is created on first use, so "Watch" always has a list to add to.
     canWatch ? ensureDefaultWatchlist(user).then(() => getWatchMembership(user, id)) : [],
+    // Summaries use approved reports only, so anyone who can read those can read them.
+    canReadApproved ? getSummaryState(id) : null,
   ]);
   if (!player) notFound();
 
@@ -57,6 +61,8 @@ export default async function PlayerPage({ params, searchParams }: Props) {
         reports={reports}
         history={history}
         canWriteReport={can(user.role, PERMISSIONS.REPORTS_CREATE)}
+        aiSummary={aiSummary?.enabled ? aiSummary : null}
+        canSummarize={can(user.role, PERMISSIONS.AI_SUMMARIZE)}
         now={new Date().toISOString()}
       />
     </div>

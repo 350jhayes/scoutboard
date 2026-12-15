@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
+import { AiSummaryCard } from "@/components/players/AiSummaryCard";
 import { ReportsTable } from "@/components/reports/ReportsTable";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
@@ -17,6 +18,7 @@ import { AUDIT_ACTIONS, type AuditAction } from "@/lib/audit/actions";
 import { formatAgo, formatDateTime } from "@/lib/dates";
 import { CONSENSUS_PRECISION, formatGrade } from "@/lib/grades";
 import type { PlayerHistoryItem, ReportListItem } from "@/lib/reports/queries";
+import type { SummaryState } from "@/lib/ai/service";
 
 // Recharts is only needed on this tab, so it's loaded on demand.
 const StatsTrendChart = dynamic(() => import("@/app/(app)/players/[id]/StatsTrendChart"), {
@@ -32,6 +34,8 @@ export function PlayerTabsClient({
   reports,
   history,
   canWriteReport,
+  aiSummary,
+  canSummarize,
   now,
 }: {
   player: PlayerDetail;
@@ -40,6 +44,9 @@ export function PlayerTabsClient({
   reports: ReportListItem[];
   history: PlayerHistoryItem[];
   canWriteReport: boolean;
+  /** AI briefing state, or null when AI isn't set up or the viewer can't read it. */
+  aiSummary: SummaryState | null;
+  canSummarize: boolean;
   /** Server render time, for relative dates that hydrate identically. */
   now: string;
 }) {
@@ -65,7 +72,14 @@ export function PlayerTabsClient({
           id: "reports",
           label: `Reports (${reports.length})`,
           content: (
-            <ReportsTab player={player} reports={reports} canWrite={canWriteReport} now={now} />
+            <ReportsTab
+              player={player}
+              reports={reports}
+              canWrite={canWriteReport}
+              aiSummary={aiSummary}
+              canSummarize={canSummarize}
+              now={now}
+            />
           ),
         },
         {
@@ -152,11 +166,15 @@ function ReportsTab({
   player,
   reports,
   canWrite,
+  aiSummary,
+  canSummarize,
   now,
 }: {
   player: PlayerDetail;
   reports: ReportListItem[];
   canWrite: boolean;
+  aiSummary: SummaryState | null;
+  canSummarize: boolean;
   now: string;
 }) {
   const write = canWrite ? (
@@ -166,6 +184,14 @@ function ReportsTab({
   ) : undefined;
   return (
     <div className="space-y-3">
+      {aiSummary && (
+        <AiSummaryCard
+          playerId={player.id}
+          initial={aiSummary}
+          canGenerate={canSummarize}
+          now={now}
+        />
+      )}
       {canWrite && reports.length > 0 && <div className="flex justify-end">{write}</div>}
       <ReportsTable
         caption={`Scouting reports on ${player.firstName} ${player.lastName}`}
