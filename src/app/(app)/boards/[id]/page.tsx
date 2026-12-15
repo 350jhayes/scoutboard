@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { BoardClient } from "@/app/(app)/boards/[id]/BoardClient";
+import { BoardPresence, LiveBoardProvider } from "@/components/boards/LiveBoard";
 import { Badge } from "@/components/ui/Badge";
 import { PERMISSIONS } from "@/lib/auth/roles";
 import { getCurrentUser, requirePermission } from "@/lib/auth/session";
 import { canDeleteBoard, canEditBoards } from "@/lib/boards/access";
 import { getBoard } from "@/lib/boards/queries";
 import { formatAgo, formatDateTime } from "@/lib/dates";
+import { realtimeEnabled } from "@/lib/realtime/server";
 import { SPORT_LABELS } from "@/lib/sport";
 
 type Params = { params: Promise<{ id: string }> };
@@ -28,7 +30,11 @@ export default async function BoardPage({ params }: Params) {
   const now = new Date().toISOString();
 
   return (
-    <>
+    <LiveBoardProvider
+      boardId={board.id}
+      me={{ id: user.id, name: user.name }}
+      enabled={realtimeEnabled()}
+    >
       <nav aria-label="Breadcrumb" className="mb-2 text-xs text-fg-muted">
         <Link href="/boards" className="hover:text-fg">
           Big Boards
@@ -44,12 +50,15 @@ export default async function BoardPage({ params }: Params) {
         {board.description && (
           <p className="mt-1.5 max-w-3xl text-sm text-fg-muted">{board.description}</p>
         )}
-        <p className="mt-1.5 text-xs text-fg-subtle">
-          Owned by {board.ownerName} · Last edited by {board.updatedByName}{" "}
-          <time dateTime={board.updatedAt} title={formatDateTime(board.updatedAt)}>
-            {formatAgo(board.updatedAt, now)}
-          </time>
-        </p>
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-fg-subtle">
+            Owned by {board.ownerName} · Last edited by {board.updatedByName}{" "}
+            <time dateTime={board.updatedAt} title={formatDateTime(board.updatedAt)}>
+              {formatAgo(board.updatedAt, now)}
+            </time>
+          </p>
+          <BoardPresence />
+        </div>
       </header>
 
       {/* Remounts with fresh data whenever the server's version moves past ours. */}
@@ -58,7 +67,8 @@ export default async function BoardPage({ params }: Params) {
         board={board}
         canEdit={canEditBoards(user)}
         canDelete={canDeleteBoard(user, board)}
+        me={user.id}
       />
-    </>
+    </LiveBoardProvider>
   );
 }
