@@ -16,6 +16,9 @@ const appEnv = {
   // Turns the AI briefing on. Not a real key: specs answer the generate request in the
   // browser, and anything that slipped through would fail authentication, costing nothing.
   ANTHROPIC_API_KEY: "e2e-placeholder-not-a-real-key",
+  // Live boards need a real Ably key (a free one is fine). Without E2E_ABLY_API_KEY the app
+  // runs with live collaboration off and e2e/live-boards.spec.ts skips itself.
+  ...(process.env.E2E_ABLY_API_KEY ? { ABLY_API_KEY: process.env.E2E_ABLY_API_KEY } : {}),
 };
 
 export default defineConfig({
