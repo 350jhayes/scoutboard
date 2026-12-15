@@ -56,6 +56,8 @@ every night at 08:00 UTC**, so feel free to approve, reorder and delete.
   grades
 - **Watchlists**: a one-click Watch button on every profile, named lists, and lists shared
   read-only with the whole staff
+- **Live boards**: see who else has a board open, and their moves appear on your screen as
+  they save, highlighted and announced to screen readers
 - **AI briefings**: Claude combines a player's approved reports into one briefing
   (verdict, strengths, concerns, where scouts disagree), cached and cost-capped
 - **Demo mode** with one-click logins per role, reset nightly
@@ -71,6 +73,7 @@ every night at 08:00 UTC**, so feel free to approve, reorder and delete.
 | Auth         | Auth.js v5 (credentials + JWT sessions)                |
 | UI           | Tailwind CSS v4 design tokens, cmdk, Recharts, dnd-kit |
 | AI           | Claude API (Anthropic TypeScript SDK)                  |
+| Realtime     | Ably (presence + change events, token auth)            |
 | Forms & data | React Hook Form + Zod, TanStack Query                  |
 | Testing      | Vitest + mongodb-memory-server, Playwright + axe-core  |
 | Ops          | GitHub Actions, Vercel, Sentry                         |
@@ -183,6 +186,9 @@ The big board's SEO score is explained in [ADR 0008](docs/decisions/0008-demo-op
   cached by the reports they came from; new ones are capped at 10 per user per hour and
   25 per day site-wide, with the Anthropic Console's spend limit as the hard ceiling. See
   [ADR 0009](docs/decisions/0009-ai-scouting-summaries.md).
+- **Live boards**: off unless `ABLY_API_KEY` is set (server-only). Browsers get short-lived
+  listen-only tokens from `/api/realtime/token`; only the server publishes. See
+  [ADR 0010](docs/decisions/0010-live-board-collaboration.md).
 - **Deploys**: Vercel builds every push to `main`. Pull requests get preview deploys.
 
 ## Project docs
@@ -198,6 +204,7 @@ The big board's SEO score is explained in [ADR 0008](docs/decisions/0008-demo-op
   7. [Board ordering and concurrency](docs/decisions/0007-board-ordering-and-concurrency.md)
   8. [Demo operations: reset, error tracking, performance budgets](docs/decisions/0008-demo-operations.md)
   9. [AI scouting summaries](docs/decisions/0009-ai-scouting-summaries.md)
+  10. [Live board collaboration](docs/decisions/0010-live-board-collaboration.md)
 - [CHANGELOG.md](CHANGELOG.md)
 
 ## Roadmap
@@ -207,4 +214,4 @@ The big board's SEO score is explained in [ADR 0008](docs/decisions/0008-demo-op
 3. ✅ Scouting reports: graded reports with an approval workflow and audit log
 4. ✅ Big boards and watchlists: drag-and-drop rankings with tiers, personal and shared lists
 5. ✅ Polish and launch: nightly demo reset, Sentry, Lighthouse budget, screenshots
-6. AI and live collaboration: ✅ AI briefings from approved reports; live big boards (next)
+6. ✅ AI and live collaboration: AI briefings from approved reports, live big boards

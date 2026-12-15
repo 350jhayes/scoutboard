@@ -5,7 +5,18 @@ import { getBoard, type BoardDetail } from "@/lib/boards/queries";
 import { saveBoardRowsSchema, updateBoardSchema } from "@/lib/boards/schemas";
 import { deleteBoard, saveBoardRows, updateBoard } from "@/lib/boards/service";
 import type { SessionUser } from "@/lib/auth/users";
+import { publishBoardDeleted, publishBoardUpdated } from "@/lib/realtime/server";
 import { idParamsSchema } from "@/lib/validation/ids";
+
+/** Tells everyone viewing the board that it moved on. Only after the save committed. */
+async function announce(user: SessionUser, board: BoardDetail, change: "rows" | "details") {
+  await publishBoardUpdated({
+    boardId: board.id,
+    version: board.version,
+    change,
+    by: { id: user.id, name: user.name },
+  });
+}
 
 async function found(user: SessionUser, id: string): Promise<BoardDetail> {
   const board = await getBoard(user, id);
@@ -28,7 +39,9 @@ export const PUT = withApi(
   },
   async ({ user, params, body }) => {
     await saveBoardRows(user, params.id, body);
-    return found(user, params.id);
+    const board = await found(user, params.id);
+    await announce(user, board, "rows");
+    return board;
   },
 );
 
@@ -41,7 +54,9 @@ export const PATCH = withApi(
   },
   async ({ user, params, body }) => {
     await updateBoard(user, params.id, body);
-    return found(user, params.id);
+    const board = await found(user, params.id);
+    await announce(user, board, "details");
+    return board;
   },
 );
 
@@ -50,6 +65,7 @@ export const DELETE = withApi(
   { access: { permission: PERMISSIONS.BOARDS_WRITE }, params: idParamsSchema },
   async ({ user, params }) => {
     await deleteBoard(user, params.id);
+    await publishBoardDeleted({ boardId: params.id, by: { id: user.id, name: user.name } });
     return { id: params.id };
   },
 );

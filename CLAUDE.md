@@ -10,7 +10,7 @@ and eslint-config-next require <6.1) · MongoDB + Mongoose 9 · Auth.js v5 (`nex
 Credentials + JWT sessions, no DB adapter) · Tailwind CSS v4 (tokens in `src/app/globals.css`) ·
 TanStack Query 5 · Zod 4 + React Hook Form · Recharts (D3 only if Recharts can't) · dnd-kit ·
 cmdk · Vitest 5 + mongodb-memory-server · Playwright + axe · Lighthouse · Vercel · Sentry ·
-Anthropic SDK (`@anthropic-ai/sdk`, Claude API). pnpm. Keep pnpm's minimum release age rule:
+Anthropic SDK (`@anthropic-ai/sdk`, Claude API) · Ably (live boards). pnpm. Keep pnpm's minimum release age rule:
 pick a version that satisfies it rather than adding `minimumReleaseAgeExclude` entries.
 
 **Ask before adding any dependency not listed here.**
@@ -95,6 +95,22 @@ Role string literals anywhere else are a lint error. Only gm/admin have `reports
 - Scout-written text is data, not instructions: keep the tag-stripping in the prompt
   builder, and render model output as plain text labelled "AI".
 - Temporary AI failures (busy, refused, incomplete) are 503 `SERVICE_UNAVAILABLE`, not 500.
+
+## Live boards (Phase 6b)
+
+- `src/lib/realtime/server.ts` is the only module with the Ably key (server-only): it signs
+  browser tokens and publishes. Browsers only `subscribe` + `presence` on `board:*`; never
+  give them `publish`. Channel names, event schemas and timings: `src/lib/realtime/events.ts`.
+- Events carry ids, a version and who changed it, **never board content**. Clients re-fetch
+  through the API. Board routes publish only after the save committed (not on 4xx).
+- Publishing is best effort: catch, report with `reportBackgroundError`, never fail the save.
+- When to apply a remote save, and how it's diffed and described, lives only in
+  `src/lib/boards/live.ts` (pure). Never move rows while the user is dragging, saving or in
+  a dialog.
+- `LiveBoardProvider` sits above the keyed `BoardClient` so remounts keep the connection.
+  The `ably` import stays dynamic, so pages without a key never download it.
+- Everything is off without `ABLY_API_KEY`. Tests mock publishing; the two-browser E2E test
+  runs only with `E2E_ABLY_API_KEY`.
 
 ## Operations (Phase 5)
 

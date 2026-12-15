@@ -56,3 +56,14 @@ export function reportApiError(
     Sentry.captureException(error);
   });
 }
+
+/**
+ * Reports a failure that didn't fail the request (e.g. a live-update publish after a save
+ * succeeded). Tagged with where it happened; no user details.
+ */
+export function reportBackgroundError(error: unknown, area: string): void {
+  Sentry.withScope((scope) => {
+    scope.setTag("area", area);
+    Sentry.captureException(error);
+  });
+}
