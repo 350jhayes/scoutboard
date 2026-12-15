@@ -56,6 +56,8 @@ every night at 08:00 UTC**, so feel free to approve, reorder and delete.
   grades
 - **Watchlists**: a one-click Watch button on every profile, named lists, and lists shared
   read-only with the whole staff
+- **AI briefings**: Claude combines a player's approved reports into one briefing
+  (verdict, strengths, concerns, where scouts disagree), cached and cost-capped
 - **Demo mode** with one-click logins per role, reset nightly
 - **Production-ready**: error tracking (Sentry, privacy-scrubbed), a Lighthouse budget in
   CI, and automated accessibility checks
@@ -68,6 +70,7 @@ every night at 08:00 UTC**, so feel free to approve, reorder and delete.
 | Data         | MongoDB Atlas + Mongoose                               |
 | Auth         | Auth.js v5 (credentials + JWT sessions)                |
 | UI           | Tailwind CSS v4 design tokens, cmdk, Recharts, dnd-kit |
+| AI           | Claude API (Anthropic TypeScript SDK)                  |
 | Forms & data | React Hook Form + Zod, TanStack Query                  |
 | Testing      | Vitest + mongodb-memory-server, Playwright + axe-core  |
 | Ops          | GitHub Actions, Vercel, Sentry                         |
@@ -176,6 +179,10 @@ The big board's SEO score is explained in [ADR 0008](docs/decisions/0008-demo-op
 - **Error tracking**: Sentry on the server, edge and browser, with 10% tracing. API errors
   are reported only for unexpected 500s, tagged with the route and the user's id and role.
   Bodies, cookies, headers and personal fields are stripped first.
+- **AI briefings**: off unless `ANTHROPIC_API_KEY` is set (server-only). Summaries are
+  cached by the reports they came from; new ones are capped at 10 per user per hour and
+  25 per day site-wide, with the Anthropic Console's spend limit as the hard ceiling. See
+  [ADR 0009](docs/decisions/0009-ai-scouting-summaries.md).
 - **Deploys**: Vercel builds every push to `main`. Pull requests get preview deploys.
 
 ## Project docs
@@ -190,6 +197,7 @@ The big board's SEO score is explained in [ADR 0008](docs/decisions/0008-demo-op
   6. [Audit log and transactions](docs/decisions/0006-audit-log-and-transactions.md)
   7. [Board ordering and concurrency](docs/decisions/0007-board-ordering-and-concurrency.md)
   8. [Demo operations: reset, error tracking, performance budgets](docs/decisions/0008-demo-operations.md)
+  9. [AI scouting summaries](docs/decisions/0009-ai-scouting-summaries.md)
 - [CHANGELOG.md](CHANGELOG.md)
 
 ## Roadmap
@@ -199,3 +207,4 @@ The big board's SEO score is explained in [ADR 0008](docs/decisions/0008-demo-op
 3. ✅ Scouting reports: graded reports with an approval workflow and audit log
 4. ✅ Big boards and watchlists: drag-and-drop rankings with tiers, personal and shared lists
 5. ✅ Polish and launch: nightly demo reset, Sentry, Lighthouse budget, screenshots
+6. AI and live collaboration: ✅ AI briefings from approved reports; live big boards (next)

@@ -9,7 +9,9 @@ Next.js 16 (App Router, Turbopack) · React 19 · TypeScript 6.0 strict (not 7.x
 and eslint-config-next require <6.1) · MongoDB + Mongoose 9 · Auth.js v5 (`next-auth@5` beta,
 Credentials + JWT sessions, no DB adapter) · Tailwind CSS v4 (tokens in `src/app/globals.css`) ·
 TanStack Query 5 · Zod 4 + React Hook Form · Recharts (D3 only if Recharts can't) · dnd-kit ·
-cmdk · Vitest 5 + mongodb-memory-server · Playwright + axe · Lighthouse · Vercel · Sentry. pnpm.
+cmdk · Vitest 5 + mongodb-memory-server · Playwright + axe · Lighthouse · Vercel · Sentry ·
+Anthropic SDK (`@anthropic-ai/sdk`, Claude API). pnpm. Keep pnpm's minimum release age rule:
+pick a version that satisfies it rather than adding `minimumReleaseAgeExclude` entries.
 
 **Ask before adding any dependency not listed here.**
 
@@ -81,6 +83,18 @@ Role string literals anywhere else are a lint error. Only gm/admin have `reports
   `ensureDefaultWatchlist()` is the only way a default list is created.
 - dnd-kit's `DndContext` needs a stable `id` (SSR hydration). Keep keyboard dragging and
   the Move up/down buttons working; E2E covers both.
+
+## AI summaries (Phase 6a)
+
+- Model, limits and prompt version live only in `src/lib/ai/config.ts`. Prompt, output
+  schema and cache key are pure (`src/lib/ai/summary.ts`, unit-tested).
+- `src/lib/ai/client.ts` is the only module that calls the Claude API (server-only).
+  Tests mock it; never let a test reach the real API.
+- Summaries use **approved reports only** and are cached by `summarySourceKey`. Bump
+  `promptVersion` when changing the prompt.
+- Scout-written text is data, not instructions: keep the tag-stripping in the prompt
+  builder, and render model output as plain text labelled "AI".
+- Temporary AI failures (busy, refused, incomplete) are 503 `SERVICE_UNAVAILABLE`, not 500.
 
 ## Operations (Phase 5)
 

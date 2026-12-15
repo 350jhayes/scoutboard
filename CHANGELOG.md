@@ -5,6 +5,26 @@ All notable changes to this project are documented here. Format based on
 
 ## [Unreleased]
 
+## [1.1.0] - Phase 6a: AI scouting summaries
+
+### Added
+
+- AI briefing on the player profile (Reports tab). Claude Opus 5.5 combines the player's
+  approved reports into a verdict, strengths, concerns and scout disagreements, returned as
+  schema-validated JSON and labelled as AI-generated.
+- Summaries are cached by the exact reports, versions, prompt and model they came from.
+  They're regenerated only when those change, and survive the nightly demo reset.
+- Spending guards: 10 generate requests per user per hour, 25 model calls per day
+  site-wide, and the feature is hidden without `ANTHROPIC_API_KEY`.
+- New `ai:summarize` permission (every role), a `SERVICE_UNAVAILABLE` (503) error code
+  for temporary AI failures, and ADR 0009.
+
+### Fixed
+
+- Report links on the player profile's Reports tab now start their accessible name with
+  their visible text (the status), so voice-control users can activate them by saying what
+  they see (axe `label-content-name-mismatch`).
+
 ## [1.0.0] - Phase 5: Launch
 
 ### Added
