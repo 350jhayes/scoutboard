@@ -20,6 +20,8 @@ const envSchema = z.object({
     .transform((v) => v === "true"),
   // Error tracking (optional). Unset: Sentry is off. See src/lib/observability.ts.
   NEXT_PUBLIC_SENTRY_DSN: z.url("NEXT_PUBLIC_SENTRY_DSN must be a URL").optional(),
+  // AI scouting summaries (optional). Unset: the feature is hidden. See src/lib/ai/.
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -1,3 +1,4 @@
+import { AI_LIMITS } from "@/lib/ai/config";
 import { connectDB } from "@/lib/db/connect";
 import { RateLimit } from "@/models/RateLimit";
 
@@ -10,6 +11,8 @@ export const RATE_LIMITS = {
   auth: { limit: 10, windowMs: 15 * 60_000 },
   /** Mutating API requests per user. */
   write: { limit: 60, windowMs: 60_000 },
+  /** AI summary generation requests per user (see AI_LIMITS). */
+  ai: { limit: AI_LIMITS.perUserPerHour, windowMs: 60 * 60_000 },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export type RateLimitPolicy = { limit: number; windowMs: number };

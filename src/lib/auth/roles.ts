@@ -45,6 +45,8 @@ export const PERMISSIONS = {
   BOARDS_MANAGE: "boards:manage",
   /** Own watchlists: create, share, add and remove players. */
   WATCHLISTS_MANAGE: "watchlists:manage",
+  /** Generate an AI summary of a player's approved reports (costs money; rate-limited). */
+  AI_SUMMARIZE: "ai:summarize",
   USERS_MANAGE: "users:manage",
   AUDIT_READ: "audit:read",
 } as const;
@@ -66,6 +68,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     P.BOARDS_READ,
     P.BOARDS_WRITE,
     P.WATCHLISTS_MANAGE,
+    P.AI_SUMMARIZE,
   ],
   [ROLES.SCOUT]: [
     P.PLAYERS_READ,
@@ -75,6 +78,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     P.REPORTS_SUBMIT,
     P.BOARDS_READ,
     P.WATCHLISTS_MANAGE,
+    P.AI_SUMMARIZE,
   ],
   [ROLES.ANALYST]: [
     P.PLAYERS_READ,
@@ -86,8 +90,15 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     P.BOARDS_READ,
     P.BOARDS_WRITE,
     P.WATCHLISTS_MANAGE,
+    P.AI_SUMMARIZE,
   ],
-  [ROLES.COACH]: [P.PLAYERS_READ, P.REPORTS_READ_APPROVED, P.BOARDS_READ, P.WATCHLISTS_MANAGE],
+  [ROLES.COACH]: [
+    P.PLAYERS_READ,
+    P.REPORTS_READ_APPROVED,
+    P.BOARDS_READ,
+    P.WATCHLISTS_MANAGE,
+    P.AI_SUMMARIZE,
+  ],
 };
 
 export function isRole(value: unknown): value is Role {
